@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>NEXUS ARCADE — Game Launcher</title>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=Rajdhani:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg:       #04020f;
+      --surface:  #0b0720;
+      --border:   rgba(120, 80, 255, 0.25);
+      --accent:   #7c3aed;
+      --accent2:  #06b6d4;
+      --accent3:  #f59e0b;
+      --text:     #e2d9ff;
+      --muted:    #6d5fa0;
+      --danger:   #ef4444;
+      --green:    #22c55e;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Rajdhani', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+      cursor: none;
+    }
+
+    /* ── CUSTOM CURSOR ── */
+    #cursor {
+      position: fixed;
+      width: 12px; height: 12px;
+      border-radius: 50%;
+      background: var(--accent2);
+      pointer-events: none;
+      z-index: 99999;
+      transition: transform 0.1s, background 0.2s;
+      box-shadow: 0 0 12px var(--accent2);
+      transform: translate(-50%, -50%);
+    }
+    #cursor-ring {
+      position: fixed;
+      width: 36px; height: 36px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(120, 200, 255, 0.5);
+      pointer-events: none;
+      z-index: 99998;
+      transform: translate(-50%, -50%);
+      transition: width 0.2s, height 0.2s, border-color 0.2s;
+    }
+    body:has(.card:hover) #cursor { background: var(--accent3); box-shadow: 0 0 20px var(--accent3); }
+    body:has(.card:hover) #cursor-ring { width: 56px; height: 56px; border-color: rgba(245,158,11,0.5); }
+
+    /* ── ANIMATED BACKGROUND ── */
+    .bg-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+    }
+    .bg-grid {
+      background-image:
+        linear-gradient(rgba(120,80,255,0.06) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(120,80,255,0.06) 1px, transparent 1px);
+      background-size: 48px 48px;
+      animation: gridScroll 20s linear infinite;
+    }
+    @keyframes gridScroll {
+      from { background-position: 0 0; }
+      to   { background-position: 48px 48px; }
+    }
+    .bg-orbs {
+      overflow: hidden;
+    }
+    .orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(80px);
+      animation: orbFloat var(--dur) ease-in-out infinite alternate;
+    }
+    .orb1 { width: 500px; height: 500px; background: rgba(124,58,237,0.12); top: -150px; left: -100px; --dur: 9s; }
+    .orb2 { width: 400px; height: 400px; background: rgba(6,182,212,0.10); top: 40%; right: -100px; --dur: 12s; }
+    .orb3 { width: 350px; height: 350px; background: rgba(245,158,11,0.08); bottom: -80px; left: 30%; --dur: 7s; }
+    @keyframes orbFloat {
+      from { transform: translateY(0) scale(1); }
+      to   { transform: translateY(-40px) scale(1.1); }
+    }
+
+    /* ── SCANLINES ── */
+    .scanlines {
+      position: fixed;
+      inset: 0;
+      background: repeating-linear-gradient(
+        0deg,
+        transparent,
+        transparent 3px,
+        rgba(0,0,0,0.07) 3px,
+        rgba(0,0,0,0.07) 4px
+      );
+      pointer-events: none;
+      z-index: 99997;
+    }
+
+    /* ── LAYOUT ── */
+    .wrapper {
+      position: relative;
+      z-index: 1;
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 48px 28px 80px;
+    }
+
+    /* ── HEADER ── */
+    header {
+      text-align: center;
+      margin-bottom: 60px;
+      animation: fadeDown 0.8s ease both;
+    }
+    @keyframes fadeDown {
+      from { opacity: 0; transform: translateY(-30px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .header-eyebrow {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.65em;
+      letter-spacing: 8px;
+      color: var(--accent2);
+      text-transform: uppercase;
+      margin-bottom: 12px;
+      opacity: 0.8;
+    }
+    .header-title {
+      font-family: 'Orbitron', sans-serif;
+      font-size: clamp(2em, 5vw, 3.6em);
+      font-weight: 900;
+      letter-spacing: 3px;
+      line-height: 1.1;
+      background: linear-gradient(135deg, #c4b5fd 0%, #7c3aed 40%, #06b6d4 80%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      text-shadow: none;
+      margin-bottom: 10px;
+      position: relative;
+    }
+    .header-title::after {
+      content: attr(data-text);
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, #c4b5fd, #7c3aed, #06b6d4);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      filter: blur(18px);
+      opacity: 0.4;
+      z-index: -1;
+    }
+    .header-sub {
+      font-size: 1em;
+      color: var(--muted);
+      letter-spacing: 2px;
+    }
+    .header-line {
+      width: 200px;
+      height: 1px;
+      background: linear-gradient(to right, transparent, var(--accent), transparent);
+      margin: 20px auto 0;
+    }
+
+    /* ── STATS BAR ── */
+    .stats-bar {
+      display: flex;
+      justify-content: center;
+      gap: 32px;
+      margin-bottom: 48px;
+      animation: fadeUp 0.8s 0.2s ease both;
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .stat-chip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(120,80,255,0.08);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 18px;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.7em;
+      letter-spacing: 1.5px;
+      color: var(--muted);
+    }
+    .stat-chip .val { color: var(--text); font-weight: 700; }
+
+    /* ── SECTION LABEL ── */
+    .section-label {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.65em;
+      letter-spacing: 5px;
+      color: var(--accent);
+      text-transform: uppercase;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      animation: fadeUp 0.8s 0.3s ease both;
+    }
+    .section-label::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: linear-gradient(to right, var(--border), transparent);
+    }
+
+    /* ── GAME GRID ── */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 24px;
+    }
+
+    /* ── CARD ── */
+    .card {
+      background: linear-gradient(145deg, rgba(20,10,50,0.95), rgba(10,5,30,0.98));
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      overflow: hidden;
+      position: relative;
+      transition: transform 0.3s cubic-bezier(.22,1,.36,1), box-shadow 0.3s, border-color 0.3s;
+      animation: cardIn 0.6s var(--delay, 0s) ease both;
+      cursor: none;
+    }
+    @keyframes cardIn {
+      from { opacity: 0; transform: translateY(40px) scale(0.96); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .card:hover {
+      transform: translateY(-8px) scale(1.02);
+      box-shadow: 0 24px 60px rgba(0,0,0,0.6), 0 0 40px rgba(120,80,255,0.2);
+      border-color: rgba(120,80,255,0.55);
+    }
+    /* Corner accents */
+    .card::before, .card::after {
+      content: '';
+      position: absolute;
+      width: 14px; height: 14px;
+      border-color: var(--accent);
+      border-style: solid;
+      z-index: 2;
+      transition: width 0.3s, height 0.3s;
+    }
+    .card::before { top: 10px; left: 10px; border-width: 2px 0 0 2px; border-radius: 3px 0 0 0; }
+    .card::after  { bottom: 10px; right: 10px; border-width: 0 2px 2px 0; border-radius: 0 0 3px 0; }
+    .card:hover::before, .card:hover::after { width: 22px; height: 22px; }
+
+    /* Hover shimmer */
+    .card-shimmer {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, transparent 40%, rgba(255,255,255,0.03) 50%, transparent 60%);
+      background-size: 200% 200%;
+      z-index: 1;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+    .card:hover .card-shimmer { opacity: 1; animation: shimmerMove 1.5s ease infinite; }
+    @keyframes shimmerMove {
+      from { background-position: 200% 0; }
+      to   { background-position: -200% 0; }
+    }
+
+    /* ── CARD THUMBNAIL ── */
+    .card-thumb {
+      position: relative;
+      width: 100%;
+      height: 160px;
+      overflow: hidden;
+      background: var(--surface);
+    }
+    .card-thumb-bg {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 4.5em;
+      transition: transform 0.4s;
+    }
+    .card:hover .card-thumb-bg { transform: scale(1.15); }
+    .card-thumb-overlay {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to bottom, transparent 40%, rgba(4,2,15,0.95) 100%);
+    }
+    /* Scanline effect on thumb */
+    .card-thumb::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(
+        0deg, transparent, transparent 5px,
+        rgba(0,0,0,0.1) 5px, rgba(0,0,0,0.1) 6px
+      );
+      pointer-events: none;
+    }
+    /* Type badge on thumb */
+    .type-badge {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.6em;
+      letter-spacing: 2px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid;
+      backdrop-filter: blur(6px);
+      z-index: 3;
+    }
+    .badge-webxr   { background: rgba(124,58,237,0.3); border-color: rgba(167,139,250,0.5); color: #c4b5fd; }
+    .badge-module  { background: rgba(6,182,212,0.3);  border-color: rgba(6,182,212,0.5);   color: #67e8f9; }
+    .badge-shooter { background: rgba(245,158,11,0.3); border-color: rgba(245,158,11,0.5);  color: #fcd34d; }
+    .badge-new     { background: rgba(34,197,94,0.3);  border-color: rgba(34,197,94,0.5);   color: #86efac; }
+
+    /* ── CARD BODY ── */
+    .card-body {
+      padding: 18px 20px 20px;
+      position: relative;
+      z-index: 2;
+    }
+    .card-name {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.95em;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      color: #fff;
+      margin-bottom: 6px;
+    }
+    .card-desc {
+      font-size: 0.88em;
+      color: var(--muted);
+      line-height: 1.5;
+      margin-bottom: 16px;
+      min-height: 38px;
+    }
+    .card-meta {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .meta-tag {
+      font-size: 0.68em;
+      letter-spacing: 1px;
+      padding: 2px 8px;
+      border-radius: 4px;
+      background: rgba(120,80,255,0.12);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    /* ── BUTTON ── */
+    .btn {
+      width: 100%;
+      padding: 12px;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.75em;
+      font-weight: 700;
+      letter-spacing: 2.5px;
+      text-transform: uppercase;
+      border: none;
+      border-radius: 10px;
+      cursor: none;
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.15s, box-shadow 0.15s;
+    }
+    .btn::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(255,255,255,0.12), transparent);
+      pointer-events: none;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-play {
+      background: linear-gradient(135deg, #6d28d9, #4f46e5);
+      color: #fff;
+      box-shadow: 0 4px 20px rgba(109,40,217,0.5);
+    }
+    .btn-play:hover {
+      box-shadow: 0 6px 30px rgba(124,58,237,0.7);
+      transform: translateY(-2px);
+    }
+    .btn-module {
+      background: linear-gradient(135deg, #0e7490, #0891b2);
+      color: #fff;
+      box-shadow: 0 4px 20px rgba(6,182,212,0.4);
+    }
+    .btn-module:hover {
+      box-shadow: 0 6px 30px rgba(6,182,212,0.6);
+      transform: translateY(-2px);
+    }
+
+    /* Ripple on button click */
+    .ripple {
+      position: absolute;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.25);
+      transform: scale(0);
+      animation: rippleAnim 0.5s ease-out forwards;
+      pointer-events: none;
+    }
+    @keyframes rippleAnim {
+      to { transform: scale(4); opacity: 0; }
+    }
+
+    /* ── FEATURED CARD (first card wider) ── */
+    .card.featured {
+      grid-column: span 2;
+    }
+    .card.featured .card-thumb { height: 200px; }
+    .card.featured .card-thumb-bg { font-size: 6em; }
+    .card.featured .card-name { font-size: 1.1em; }
+    @media (max-width: 700px) {
+      .card.featured { grid-column: span 1; }
+    }
+
+    /* ── FOOTER ── */
+    footer {
+      margin-top: 64px;
+      text-align: center;
+      font-size: 0.75em;
+      letter-spacing: 2px;
+      color: rgba(109,95,160,0.5);
+      font-family: 'Orbitron', sans-serif;
+      animation: fadeUp 0.8s 0.6s ease both;
+    }
+    footer span { color: var(--accent); }
+
+    /* ── TOAST NOTIFICATION ── */
+    #toast {
+      position: fixed;
+      bottom: 32px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: linear-gradient(135deg, rgba(20,10,50,0.97), rgba(10,5,30,0.99));
+      border: 1px solid rgba(120,80,255,0.4);
+      color: var(--text);
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.7em;
+      letter-spacing: 2px;
+      padding: 14px 28px;
+      border-radius: 12px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.5), 0 0 20px rgba(120,80,255,0.2);
+      z-index: 10000;
+      transition: transform 0.4s cubic-bezier(.22,1,.36,1), opacity 0.4s;
+      opacity: 0;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+    #toast.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+
+<!-- Custom cursor -->
+<div id="cursor"></div>
+<div id="cursor-ring"></div>
+
+<!-- Background layers -->
+<div class="bg-layer bg-grid"></div>
+<div class="bg-layer bg-orbs">
+  <div class="orb orb1"></div>
+  <div class="orb orb2"></div>
+  <div class="orb orb3"></div>
+</div>
+
+<!-- Scanlines -->
+<div class="scanlines"></div>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<!-- Main -->
+<div class="wrapper">
+
+  <!-- Header -->
+  <header>
+    <div class="header-eyebrow">◈ KOMPUTASI MULTIMEDIA ◈</div>
+    <h1 class="header-title" data-text="NEXUS ARCADE">NEXUS ARCADE</h1>
+    <div class="header-sub">Game Launcher — A-Frame WebXR Collection</div>
+    <div class="header-line"></div>
+  </header>
+
+  <!-- Stats bar -->
+  <div class="stats-bar">
+    <div class="stat-chip">🎮 <span class="val" id="totalGames">0</span>&nbsp;GAMES</div>
+    <div class="stat-chip">🌐 <span class="val">WebXR</span>&nbsp;READY</div>
+    <div class="stat-chip">⚡ <span class="val">A-Frame</span>&nbsp;v1.5</div>
+  </div>
+
+  <!-- Section label -->
+  <div class="section-label">▸ PILIH GAME</div>
+
+  <!-- Game Grid -->
+  <div class="grid" id="gameList"></div>
+
+  <!-- Footer -->
+  <footer>
+    NEXUS ARCADE &nbsp;·&nbsp; KOMPUTASI MULTIMEDIA &nbsp;·&nbsp;
+    BUILT WITH <span>A-FRAME WebXR</span>
+  </footer>
+
+</div>
+
+<script>
+/* ── CURSOR ── */
+const cursor = document.getElementById('cursor');
+const cursorRing = document.getElementById('cursor-ring');
+let mx = 0, my = 0, rx = 0, ry = 0;
+document.addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; });
+function animCursor() {
+  rx += (mx - rx) * 0.18;
+  ry += (my - ry) * 0.18;
+  cursor.style.left = mx + 'px';
+  cursor.style.top  = my + 'px';
+  cursorRing.style.left = rx + 'px';
+  cursorRing.style.top  = ry + 'px';
+  requestAnimationFrame(animCursor);
+}
+animCursor();
+
+/* ── RIPPLE EFFECT ── */
+function addRipple(e, btn) {
+  const rect = btn.getBoundingClientRect();
+  const r = document.createElement('span');
+  r.className = 'ripple';
+  const size = Math.max(rect.width, rect.height);
+  r.style.cssText = `width:${size}px;height:${size}px;left:${e.clientX-rect.left-size/2}px;top:${e.clientY-rect.top-size/2}px`;
+  btn.appendChild(r);
+  setTimeout(() => r.remove(), 600);
+}
+
+/* ── TOAST ── */
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+/* ── GAME DATA ── */
+const games = [
+  {
+    name: "💎 Gem Hunter 3D",
+    emoji: "💎",
+    thumbBg: "linear-gradient(135deg, #1e1b4b 0%, #4c1d95 50%, #1e1b4b 100%)",
+    desc: "Kumpulkan permata berkilau di dunia 3D penuh kristal! Hindari obstacle dan cari power-up tersembunyi.",
+    path: "./Games/AFrame-Praktikum/game.html",
+    type: "web",
+    badge: "A-Frame WebXR",
+    badgeClass: "badge-webxr",
+    btnClass: "btn-play",
+    btnText: "▶ MAIN SEKARANG",
+    tags: ["3D", "FPS", "Collectibles", "Power-up"],
+    featured: true,
+    delay: "0s"
+  },
+  {
+    name: "📚 Modul Praktikum",
+    emoji: "📚",
+    thumbBg: "linear-gradient(135deg, #0c1445 0%, #1e3a5f 50%, #0c1445 100%)",
+    desc: "Panduan lengkap pengembangan A-Frame WebXR. Pelajari cara membuat scene 3D interaktif.",
+    path: "./Games/AFrame-Praktikum/modul.html",
+    type: "web",
+    badge: "Modul Belajar",
+    badgeClass: "badge-module",
+    btnClass: "btn-module",
+    btnText: "📖 BUKA MODUL",
+    tags: ["Tutorial", "A-Frame", "WebXR", "3D"],
+    featured: false,
+    delay: "0.1s"
+  }
+];
+
+/* ── RENDER CARDS ── */
+const container = document.getElementById('gameList');
+document.getElementById('totalGames').textContent = games.length;
+
+games.forEach((game, i) => {
+  const card = document.createElement('div');
+  card.className = 'card' + (game.featured ? ' featured' : '');
+  card.style.setProperty('--delay', game.delay);
+
+  const tagsHTML = game.tags.map(t => `<span class="meta-tag">${t}</span>`).join('');
+
+  card.innerHTML = `
+    <div class="card-shimmer"></div>
+    <div class="card-thumb" style="background: ${game.thumbBg};">
+      <div class="card-thumb-bg" style="filter: drop-shadow(0 0 20px rgba(255,255,255,0.2))">
+        ${game.emoji}
+      </div>
+      <div class="card-thumb-overlay"></div>
+      <span class="type-badge ${game.badgeClass}">${game.badge}</span>
+    </div>
+    <div class="card-body">
+      <div class="card-name">${game.name}</div>
+      <div class="card-desc">${game.desc}</div>
+      <div class="card-meta">${tagsHTML}</div>
+      <button class="btn ${game.btnClass}" data-path="${game.path}" data-type="${game.type}" data-name="${game.name}">
+        ${game.btnText}
+      </button>
+    </div>
+  `;
+
+  // Button click handler
+  const btn = card.querySelector('.btn');
+  btn.addEventListener('click', function(e) {
+    addRipple(e, this);
+    const path = this.dataset.path;
+    const name = this.dataset.name;
+    showToast(`🚀 Membuka ${name}...`);
+    setTimeout(() => {
+      if (this.dataset.type === 'web') {
+        window.open(path, '_blank');
+      } else {
+        playGame(path);
+      }
+    }, 400);
+  });
+
+  container.appendChild(card);
+});
+
+/* ── PLAY GAME (electron/local server) ── */
+function playGame(path) {
+  fetch('http://localhost:3001/play', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ path })
+  })
+  .then(res => res.json())
+  .then(() => showToast('🚀 Game dijalankan!'))
+  .catch(() => showToast('❌ Gagal menjalankan game'));
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Game A-Frame Sederhana</title>
+    <script src="https://aframe.io/releases/1.4.2/aframe.min.js"></script>
+</head>
+
+<body>
+    <a-scene>
+
+        <!-- Kamera + Cursor -->
+        <a-camera position="0 1.6 0">
+            <a-cursor color="yellow"></a-cursor>
+        </a-camera>
+
+        <!-- Score Text -->
+        <a-text id="scoreText" value="Score: 0" position="-1 2 -3" color="black" width="4">
+        </a-text>
+
+        <!-- Target Box -->
+        <a-box id="target" position="0 1 -3" color="red" depth="1" height="1" width="1">
+        </a-box>
+
+        <!-- Ground -->
+        <a-plane rotation="-90 0 0" width="10" height="10" color="#7BC8A4">
+        </a-plane>
+
+        <!-- Sky -->
+        <a-sky color="#ECECEC"></a-sky>
+
+    </a-scene>
+
+    <script>
+        let score = 0;
+        const target = document.querySelector("#target");
+        const scoreText = document.querySelector("#scoreText");
+
+        function randomPosition() {
+            const x = (Math.random() * 6) - 3;
+            const y = (Math.random() * 2) + 1;
+            const z = (Math.random() * -6) - 2;
+            return `${x} ${y} ${z}`;
+        }
+
+        // Saat target diklik
+        target.addEventListener("click", () => {
+            score++;
+            scoreText.setAttribute("value", "Score: " + score);
+
+            // pindah posisi random
+            target.setAttribute("position", randomPosition());
+        });
+    </script>
+
+</body>
+
+</html>

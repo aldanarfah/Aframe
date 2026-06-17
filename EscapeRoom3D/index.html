@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Apartment Escape 3D - Fixed</title>
+    <script src="https://aframe.io/releases/1.6.0/aframe.min.js"></script>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <div id="ui-container">
+        <div id="main-menu" class="screen active">
+            <h1 class="glow-text">APARTMENT ESCAPE</h1>
+            <p class="sub-text">Dapatkan 3 Kunci Induksi (Merah, Biru, Hijau) dan urutkan saklar tombol digital untuk meloloskan diri!</p>
+            <button id="btn-start" class="btn">Mulai & Aktifkan Suara</button>
+        </div>
+
+        <div id="hud" class="hidden">
+            <div class="hud-panel list-misi">
+                <h3>STATUS MISI:</h3>
+                <ul>
+                    <li>Kunci Induksi: <span id="count-kunci">0</span> / 3</li>
+                    <li>Kombinasi Saklar: <span id="status-puzzle" class="text-red">TERKUNCI</span></li>
+                    <li>Akses Pintu: <span id="status-pintu" class="text-red">OFFLINE</span></li>
+                </ul>
+                <div id="key-icons">
+                    <span id="icon-merah" class="key-icon locked">🔴 Merah</span>
+                    <span id="icon-biru" class="key-icon locked">🔵 Biru</span>
+                    <span id="icon-hijau" class="key-icon locked">🟢 Hijau</span>
+                </div>
+            </div>
+            <div class="hud-panel timer-panel">
+                <h3>SISA WAKTU:</h3>
+                <div id="timer">05:00</div>
+            </div>
+            <div id="notifikasi"></div>
+        </div>
+
+        <div id="win-screen" class="screen hidden">
+            <h1 class="text-green glow-text">MISI BERHASIL!</h1>
+            <p>Kamu berhasil membuka enkripsi pintu utama apartemen.</p>
+            <div class="stats">
+                <p>Sisa Waktu: <span id="win-time">00:00</span></p>
+            </div>
+            <button id="btn-restart-win" class="btn btn-green">Main Lagi</button>
+        </div>
+
+        <div id="lose-screen" class="screen hidden">
+            <h1 class="text-red glow-text">WAKTU HABIS</h1>
+            <p id="lose-message">Kamu terjebak di dalam koridor gedung...</p>
+            <button id="btn-restart-lose" class="btn">Coba Lagi</button>
+        </div>
+    </div>
+
+    <a-scene>
+        
+        <a-entity id="camera-rig" position="0 0.1 5">
+            <a-entity id="camera" camera look-controls="pointerLockEnabled: true">
+                <a-cursor 
+                    id="cursor"
+                    raycaster="objects: .clickable; far: 4"
+                    material="color: #ffffff; shader: flat"
+                    position="0 0 -1"
+                    geometry="primitive: ring; radiusInner: 0.008; radiusOuter: 0.015">
+                </a-cursor>
+            </a-entity>
+            <a-circle id="player-shadow" position="0 0.02 0" rotation="-90 0 0" radius="0.38" color="#222" material="opacity: 0.6; shader: flat"></a-circle>
+        </a-entity>
+
+        <a-sky color="#0c0e12"></a-sky>
+        <a-ambient-light color="#ffffff" intensity="0.8"></a-ambient-light>
+        <a-entity light="type: point; intensity: 0.9; distance: 25; color: #fff5e6" position="0 3.5 3"></a-entity>
+        <a-entity light="type: point; intensity: 0.8; distance: 20; color: #fff5e6" position="-6 3.5 -6"></a-entity>
+        <a-entity light="type: point; intensity: 0.8; distance: 20; color: #fff5e6" position="6 3.5 -6"></a-entity>
+
+        <a-grid position="0 0 0" width="40" height="40" cell-color="#d0d0d0" center-line-color="#b5b5b5" material="opacity: 0.9; color: #f5f4f0"></a-grid>
+        <a-plane position="0 -0.01 0" rotation="-90 0 0" width="40" height="40" color="#f5f4f0" roughness="0.5"></a-plane>
+        <a-plane position="0 4 0" rotation="90 0 0" width="40" height="40" color="#faf9f5"></a-plane>
+
+        <a-box position="-5 2 5" rotation="0 90 0" width="10" height="4" depth="0.2" color="#f7f5f0"></a-box>
+        <a-box position="5 2 5" rotation="0 90 0" width="10" height="4" depth="0.2" color="#f7f5f0"></a-box>
+        <a-box position="0 2 10" width="10" height="4" depth="0.2" color="#f7f5f0"></a-box>
+        <a-box position="-3.5 2 0" width="3" height="4" depth="0.2" color="#eae6dd"></a-box>
+        <a-box position="3.5 2 0" width="3" height="4" depth="0.2" color="#eae6dd"></a-box>
+
+        <a-box position="-2.1 2 0" width="0.2" height="4" depth="0.4" color="#523927"></a-box>
+        <a-box position="2.1 2 0" width="0.2" height="4" depth="0.4" color="#523927"></a-box>
+
+        <a-box position="-2 2 -2.5" rotation="0 90 0" width="5" height="4" depth="0.2" color="#f7f5f0"></a-box>
+        <a-box position="2 2 -2.5" rotation="0 90 0" width="5" height="4" depth="0.2" color="#f7f5f0"></a-box>
+
+        <a-box position="-7 2 -5" width="10" height="4" depth="0.2" color="#ebdcd5"></a-box>
+        <a-box position="-12 2 -8.5" rotation="0 90 0" width="7" height="4" depth="0.2" color="#ebdcd5"></a-box>
+        <a-box position="-7 2 -12" width="10" height="4" depth="0.2" color="#ebdcd5"></a-box>
+
+        <a-box position="7 2 -5" width="10" height="4" depth="0.2" color="#d5ebe3"></a-box>
+        <a-box position="12 2 -8.5" rotation="0 90 0" width="7" height="4" depth="0.2" color="#d5ebe3"></a-box>
+        <a-box position="7 2 -12" width="10" height="4" depth="0.2" color="#d5ebe3"></a-box>
+        
+        <a-box position="0 2 -12" width="4" height="4" depth="0.2" color="#f7f5f0"></a-box>
+
+        <a-entity id="pintu-keluar" position="0 1.5 9.9">
+            <a-box id="pintu-mesh" class="clickable" width="2" height="3" depth="0.1" color="#472d1a"></a-box>
+            <a-sphere id="lampu-pintu" position="0 1.1 0.07" radius="0.04" color="#ff2222"></a-sphere>
+        </a-entity>
+
+        <a-entity id="kunci-merah" class="clickable" position="-3 0.9 3" animation="property: rotation; to: 0 360 0; loop: true; dur: 4000; easing: linear">
+            <a-box class="clickable" scale="0.6 0.6 0.6" visible="false"></a-box> 
+            <a-torus radius="0.13" radius-tubular="0.02" color="#ff2244"></a-torus>
+            <a-cylinder position="0.2 0 0" rotation="0 0 90" radius="0.02" height="0.2" color="#ff2244"></a-cylinder>
+        </a-entity>
+
+        <a-entity position="-9 0 -8.5">
+            <a-box width="0.7" height="0.7" depth="0.7" color="#523927"></a-box> 
+            <a-entity id="kunci-biru" class="clickable" position="0 0.5 0" animation="property: rotation; to: 0 360 0; loop: true; dur: 4000; easing: linear">
+                <a-box class="clickable" scale="0.6 0.6 0.6" visible="false"></a-box>
+                <a-torus radius="0.13" radius-tubular="0.02" color="#2288ff"></a-torus>
+                <a-cylinder position="0.2 0 0" rotation="0 0 90" radius="0.02" height="0.2" color="#2288ff"></a-cylinder>
+            </a-entity>
+        </a-entity>
+
+        <a-entity id="kunci-hijau" class="clickable" position="9.5 0.9 -10" animation="property: rotation; to: 0 360 0; loop: true; dur: 4000; easing: linear">
+            <a-box class="clickable" scale="0.6 0.6 0.6" visible="false"></a-box>
+            <a-torus radius="0.13" radius-tubular="0.02" color="#22ff66"></a-torus>
+            <a-cylinder position="0.2 0 0" rotation="0 0 90" radius="0.02" height="0.2" color="#22ff66"></a-cylinder>
+        </a-entity>
+
+        <a-entity position="0 1.5 -11.3">
+            <a-box width="2.2" height="1.0" depth="0.05" color="#253342"></a-box>
+            <a-box id="btn-puzzle-merah" class="clickable" position="-0.6 0 0.05" width="0.32" height="0.32" depth="0.08" color="#ff2244"></a-box>
+            <a-box id="btn-puzzle-biru" class="clickable" position="0 0 0.05" width="0.32" height="0.32" depth="0.08" color="#2288ff"></a-box>
+            <a-box id="btn-puzzle-hijau" class="clickable" position="0.6 0 0.05" width="0.32" height="0.32" depth="0.08" color="#22ff66"></a-box>
+        </a-entity>
+
+    </a-scene>
+
+    <script src="game.js"></script>
+</body>
+</html>

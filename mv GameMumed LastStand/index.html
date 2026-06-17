@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Zombie Survival 3D - Fixed Final</title>
+    <script src="https://aframe.io/releases/1.6.0/aframe.min.js"></script>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <div id="main-menu" class="ui-screen">
+        <h1>ZOMBIE SURVIVAL 3D</h1>
+        <p>Bertahan hidup selama 1 menit dari kejaran zombie!</p>
+        <p class="controls-info">Kontrol: WASD (Bergerak) | Mouse (Melihat) | Klik Kiri (Menembak)</p>
+        <button id="start-btn">MULAI GAME</button>
+    </div>
+
+    <div id="hud" class="hidden">
+        <div class="hud-item">HP: <span id="hp-val">100</span></div>
+        <div class="hud-item">SKOR: <span id="score-val">0</span></div>
+        <div class="hud-item">WAKTU: <span id="timer-val">01:00</span></div>
+    </div>
+
+    <div id="crosshair" class="hidden"></div>
+
+    <div id="game-over-screen" class="ui-screen hidden">
+        <h1 class="text-danger">GAME OVER</h1>
+        <p>Kamu tereliminasi oleh zombie.</p>
+        <p>Skor Akhir: <span id="final-score-lose">0</span></p>
+        <button class="restart-btn">MAIN LAGI</button>
+    </div>
+
+    <div id="victory-screen" class="ui-screen hidden">
+        <h1 class="text-success">VICTORY!</h1>
+        <p>Hebat! Kamu berhasil bertahan hidup!</p>
+        <p>Skor Akhir: <span id="final-score-win">0</span></p>
+        <button class="restart-btn">MAIN LAGI</button>
+    </div>
+
+    <a-scene id="game-scene" embedded loading-screen="enabled: false" fog="type: exponential; color: #080810; density: 0.015">
+        
+        <a-sky color="#080810"></a-sky>
+
+        <a-plane position="0 0 0" rotation="-90 0 0" width="120" height="120" color="#1a1a1c" roughness="0.8"></a-plane>
+
+        <a-light type="ambient" color="#1d2436" intensity="0.3"></a-light>
+        <a-light type="directional" color="#3a4b6e" intensity="0.4" position="-1 6 -1"></a-light>
+
+        <a-entity id="environment"></a-entity>
+        <a-entity id="zombie-container"></a-entity>
+
+        <a-entity id="player" position="0 0 0" wasd-controls="acceleration: 45" look-controls="pointerLockEnabled: true">
+            <a-camera id="main-camera" wasd-controls-enabled="false" look-controls-enabled="false">
+                
+                <a-light type="spot" color="#fffaed" intensity="1.5" distance="18" angle="35" position="0 0 0" penumbra="0.5"></a-light>
+
+                <a-entity id="weapon-model" position="0.3 -0.35 -0.6" rotation="0 0 0">
+                    <a-box width="0.08" height="0.1" depth="0.4" color="#222"></a-box>
+                    <a-cylinder radius="0.02" height="0.5" rotation="90 0 0" position="0 0.02 -0.3" color="#111"></a-cylinder>
+                    <a-box width="0.06" height="0.15" depth="0.06" rotation="-20 0 0" position="0 -0.1 0.1" color="#3d2314"></a-box>
+                    <a-box width="0.01" height="0.02" depth="0.02" position="0 0.05 -0.5" color="#ff0000"></a-box>
+                </a-entity>
+
+                <a-light id="muzzle-flash" type="point" color="#ffaa00" intensity="0" distance="5" position="0.3 -0.3 -1"></a-light>
+            </a-camera>
+        </a-entity>
+
+    </a-scene>
+
+    <script src="game.js"></script>
+</body>
+</html>

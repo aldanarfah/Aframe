@@ -1,0 +1,1281 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Modul Praktikum - Pembuatan Game 3D dengan A-Frame</title>
+<style>
+  :root {
+    --primary: #7c3aed;
+    --secondary: #22c55e;
+    --danger: #ef4444;
+    --warn: #f59e0b;
+    --bg: #0f0c29;
+    --surface: #1e1b4b;
+    --surface2: #2e2a6e;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --code-bg: #1e293b;
+    --border: rgba(124,58,237,0.3);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.7;
+  }
+
+  /* ===== COVER ===== */
+  #cover {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 40px;
+    background: radial-gradient(ellipse at center, #2e1065 0%, #0f0c29 70%);
+    position: relative;
+    overflow: hidden;
+  }
+
+  #cover::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%237c3aed' fill-opacity='0.07'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+  }
+
+  #cover .badge {
+    background: rgba(124,58,237,0.3);
+    border: 1px solid var(--primary);
+    padding: 6px 18px;
+    border-radius: 999px;
+    font-size: 0.85em;
+    color: #a78bfa;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 20px;
+  }
+
+  #cover h1 {
+    font-size: clamp(2em, 5vw, 3.5em);
+    font-weight: 800;
+    background: linear-gradient(135deg, #a78bfa, #60a5fa, #34d399);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 16px;
+  }
+
+  #cover .subtitle {
+    font-size: 1.2em;
+    color: var(--muted);
+    max-width: 600px;
+    margin-bottom: 40px;
+  }
+
+  #cover .meta-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 16px;
+    max-width: 700px;
+    width: 100%;
+    margin-bottom: 40px;
+  }
+
+  #cover .meta-card {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+  }
+
+  #cover .meta-card .label { font-size: 0.75em; color: var(--muted); text-transform: uppercase; }
+  #cover .meta-card .value { font-size: 1em; font-weight: 600; color: #a78bfa; margin-top: 4px; }
+
+  .play-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 16px 36px;
+    background: linear-gradient(135deg, #7c3aed, #2563eb);
+    border: none;
+    border-radius: 14px;
+    color: white;
+    font-size: 1.1em;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+    transition: 0.2s;
+    box-shadow: 0 0 30px rgba(124,58,237,0.4);
+  }
+  .play-btn:hover { transform: scale(1.05); box-shadow: 0 0 50px rgba(124,58,237,0.6); }
+
+  /* ===== NAVIGATION ===== */
+  nav {
+    position: sticky;
+    top: 0;
+    background: rgba(15,12,41,0.95);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 40px;
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    z-index: 100;
+  }
+
+  nav a {
+    color: var(--muted);
+    text-decoration: none;
+    padding: 6px 14px;
+    border-radius: 8px;
+    font-size: 0.9em;
+    transition: 0.2s;
+  }
+  nav a:hover { color: white; background: rgba(124,58,237,0.3); }
+
+  /* ===== MAIN CONTENT ===== */
+  main {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 40px 24px 80px;
+  }
+
+  /* ===== SECTIONS ===== */
+  section {
+    margin-bottom: 60px;
+    scroll-margin-top: 70px;
+  }
+
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 28px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .section-number {
+    width: 44px; height: 44px;
+    background: linear-gradient(135deg, var(--primary), #2563eb);
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 1.1em;
+    flex-shrink: 0;
+  }
+
+  .section-header h2 { font-size: 1.6em; font-weight: 700; }
+
+  h3 {
+    font-size: 1.15em;
+    color: #a78bfa;
+    margin: 28px 0 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  p { color: var(--text); margin-bottom: 14px; }
+
+  /* ===== INFO BOXES ===== */
+  .info-box {
+    border-radius: 12px;
+    padding: 18px 22px;
+    margin: 20px 0;
+    border-left: 4px solid;
+  }
+  .info-box.tip   { background: rgba(34,197,94,0.1);  border-color: var(--secondary); }
+  .info-box.warn  { background: rgba(245,158,11,0.1); border-color: var(--warn); }
+  .info-box.info  { background: rgba(59,130,246,0.1); border-color: #3b82f6; }
+  .info-box.danger{ background: rgba(239,68,68,0.1);  border-color: var(--danger); }
+
+  .info-box .title {
+    font-weight: 700;
+    margin-bottom: 6px;
+    font-size: 0.95em;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .info-box.tip    .title { color: var(--secondary); }
+  .info-box.warn   .title { color: var(--warn); }
+  .info-box.info   .title { color: #60a5fa; }
+  .info-box.danger .title { color: var(--danger); }
+  .info-box p { margin: 0; font-size: 0.95em; }
+
+  /* ===== CARDS ===== */
+  .card-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px;
+    margin: 20px 0;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px;
+    transition: 0.2s;
+  }
+  .card:hover { border-color: var(--primary); transform: translateY(-2px); }
+  .card .icon { font-size: 2em; margin-bottom: 10px; }
+  .card h4 { font-size: 1em; margin-bottom: 6px; color: #c4b5fd; }
+  .card p { font-size: 0.88em; color: var(--muted); margin: 0; }
+
+  /* ===== CODE BLOCKS ===== */
+  .code-wrapper {
+    background: var(--code-bg);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 12px;
+    margin: 20px 0;
+    overflow: hidden;
+  }
+
+  .code-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 18px;
+    background: rgba(255,255,255,0.05);
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+  }
+
+  .code-header .lang {
+    font-size: 0.78em;
+    color: #60a5fa;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  .copy-btn {
+    background: rgba(255,255,255,0.1);
+    border: none;
+    color: var(--muted);
+    padding: 4px 12px;
+    border-radius: 6px;
+    font-size: 0.8em;
+    cursor: pointer;
+    transition: 0.2s;
+  }
+  .copy-btn:hover { background: rgba(255,255,255,0.2); color: white; }
+
+  pre {
+    padding: 20px;
+    overflow-x: auto;
+    font-size: 0.88em;
+    line-height: 1.7;
+  }
+
+  code { font-family: 'Cascadia Code', 'Fira Code', 'Courier New', monospace; }
+
+  /* Syntax highlight manual */
+  .kw  { color: #c084fc; }
+  .str { color: #86efac; }
+  .num { color: #fb923c; }
+  .cmt { color: #64748b; font-style: italic; }
+  .tag { color: #60a5fa; }
+  .attr{ color: #a78bfa; }
+  .val { color: #86efac; }
+  .fn  { color: #facc15; }
+
+  /* ===== STEPS ===== */
+  .steps { counter-reset: step; }
+
+  .step {
+    counter-increment: step;
+    display: flex;
+    gap: 20px;
+    margin-bottom: 28px;
+    padding-bottom: 28px;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+  }
+  .step:last-child { border-bottom: none; }
+
+  .step-num {
+    width: 36px; height: 36px;
+    background: linear-gradient(135deg, var(--primary), #2563eb);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 0.9em;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+  .step-num::before { content: counter(step); }
+
+  .step-content h4 { font-size: 1.05em; margin-bottom: 8px; color: #c4b5fd; }
+  .step-content p  { font-size: 0.93em; color: var(--muted); margin: 0; }
+
+  /* ===== TABLE ===== */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.92em;
+  }
+  th {
+    background: var(--surface2);
+    padding: 12px 16px;
+    text-align: left;
+    color: #a78bfa;
+    font-weight: 600;
+    border-bottom: 2px solid var(--border);
+  }
+  td {
+    padding: 11px 16px;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+    color: var(--muted);
+    vertical-align: top;
+  }
+  tr:hover td { background: rgba(124,58,237,0.05); }
+  td code {
+    background: rgba(124,58,237,0.2);
+    padding: 2px 8px;
+    border-radius: 5px;
+    color: #c4b5fd;
+    font-size: 0.88em;
+  }
+
+  /* ===== QUIZ / LATIHAN ===== */
+  .quiz-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+  .quiz-item .q { font-weight: 600; margin-bottom: 12px; color: #e2e8f0; }
+  .quiz-item .opts label {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: 0.15s;
+    color: var(--muted);
+    font-size: 0.93em;
+  }
+  .quiz-item .opts label:hover { background: rgba(124,58,237,0.15); color: white; }
+  .quiz-item .opts input[type="radio"] { accent-color: var(--primary); }
+
+  .check-btn {
+    padding: 10px 24px;
+    background: var(--primary);
+    border: none;
+    border-radius: 8px;
+    color: white;
+    cursor: pointer;
+    font-size: 0.9em;
+    margin-top: 12px;
+    transition: 0.2s;
+  }
+  .check-btn:hover { background: #6d28d9; }
+
+  .feedback { margin-top: 10px; font-size: 0.9em; font-weight: 600; min-height: 22px; }
+  .feedback.correct { color: var(--secondary); }
+  .feedback.wrong   { color: var(--danger); }
+
+  /* ===== CHALLENGE ===== */
+  .challenge {
+    background: linear-gradient(135deg, rgba(124,58,237,0.15), rgba(37,99,235,0.1));
+    border: 1px solid var(--primary);
+    border-radius: 16px;
+    padding: 24px;
+    margin: 20px 0;
+  }
+  .challenge h4 { color: #a78bfa; margin-bottom: 10px; font-size: 1.05em; }
+  .challenge ul { padding-left: 20px; color: var(--muted); font-size: 0.93em; }
+  .challenge ul li { margin-bottom: 8px; }
+
+  /* ===== PROGRESS BAR ===== */
+  .progress-track {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin: 20px 0;
+    flex-wrap: wrap;
+  }
+  .progress-dot {
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    background: var(--surface2);
+    border: 2px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.75em;
+    font-weight: 700;
+    color: var(--muted);
+  }
+  .progress-dot.done { background: var(--secondary); border-color: var(--secondary); color: white; }
+  .progress-line { flex: 1; height: 2px; background: var(--border); min-width: 20px; max-width: 40px; }
+
+  /* ===== RESPONSIVE ===== */
+  @media (max-width: 600px) {
+    main { padding: 24px 16px 60px; }
+    nav  { padding: 10px 16px; }
+    #cover { padding: 30px 20px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ===================== COVER ===================== -->
+<section id="cover">
+  <div class="badge">Modul Praktikum · Game Development</div>
+  <h1>Membuat Game 3D<br>dengan A-Frame</h1>
+  <p class="subtitle">
+    Panduan lengkap membuat game browser 3D interaktif menggunakan A-Frame WebXR Framework
+    — tanpa perlu instalasi tambahan.
+  </p>
+
+  <div class="meta-grid">
+    <div class="meta-card">
+      <div class="label">Mata Kuliah</div>
+      <div class="value">Komputasi Multimedia</div>
+    </div>
+    <div class="meta-card">
+      <div class="label">Durasi</div>
+      <div class="value">3 × 50 Menit</div>
+    </div>
+    <div class="meta-card">
+      <div class="label">Level</div>
+      <div class="value">Pemula — Menengah</div>
+    </div>
+    <div class="meta-card">
+      <div class="label">Teknologi</div>
+      <div class="value">HTML · A-Frame · JS</div>
+    </div>
+  </div>
+
+  <!-- <a href="./game.html" target="_blank" class="play-btn">
+    🎮 Coba Demo Game
+  </a> -->
+</section>
+
+<!-- ===================== NAV ===================== -->
+<nav>
+  <a href="#tujuan">🎯 Tujuan</a>
+  <a href="#teori">📚 Teori</a>
+  <a href="#komponen">🧩 Komponen</a>
+  <a href="#praktik">⚒ Praktik</a>
+  <a href="#animasi">✨ Animasi</a>
+  <a href="#game">🎮 Bikin Game</a>
+  <a href="#latihan">📝 Latihan</a>
+  <a href="#tantangan">🏆 Tantangan</a>
+</nav>
+
+<!-- ===================== MAIN ===================== -->
+<main>
+
+<!-- ===== 1. TUJUAN ===== -->
+<section id="tujuan">
+  <div class="section-header">
+    <div class="section-number">1</div>
+    <h2>Tujuan Pembelajaran</h2>
+  </div>
+
+  <p>Setelah menyelesaikan modul ini, mahasiswa mampu:</p>
+
+  <div class="card-grid">
+    <div class="card">
+      <div class="icon">🌐</div>
+      <h4>Memahami A-Frame</h4>
+      <p>Memahami konsep WebXR dan cara kerja A-Frame sebagai framework game 3D berbasis HTML.</p>
+    </div>
+    <div class="card">
+      <div class="icon">🧱</div>
+      <h4>Membuat Scene</h4>
+      <p>Membuat scene 3D dengan berbagai objek geometri, tekstur, dan pencahayaan.</p>
+    </div>
+    <div class="card">
+      <div class="icon">✨</div>
+      <h4>Animasi & Interaksi</h4>
+      <p>Menambahkan animasi dan event handling untuk interaksi pengguna.</p>
+    </div>
+    <div class="card">
+      <div class="icon">🎮</div>
+      <h4>Membangun Game</h4>
+      <p>Merancang dan membangun game 3D sederhana lengkap dengan sistem skor dan kondisi menang/kalah.</p>
+    </div>
+  </div>
+
+  <div class="info-box info">
+    <div class="title">📋 Prasyarat</div>
+    <p>Mahasiswa sudah memahami dasar HTML, CSS, dan JavaScript (variabel, fungsi, DOM). Tidak diperlukan pengetahuan Three.js atau WebGL.</p>
+  </div>
+</section>
+
+<!-- ===== 2. TEORI ===== -->
+<section id="teori">
+  <div class="section-header">
+    <div class="section-number">2</div>
+    <h2>Dasar Teori</h2>
+  </div>
+
+  <h3>🌐 Apa itu A-Frame?</h3>
+  <p>
+    <strong>A-Frame</strong> adalah framework open-source buatan Mozilla untuk membangun pengalaman 3D dan Virtual Reality (VR) di web browser.
+    A-Frame menggunakan pendekatan deklaratif berbasis HTML — kamu cukup menulis tag HTML khusus untuk membuat objek 3D,
+    tanpa harus menulis kode Three.js atau WebGL yang kompleks.
+  </p>
+
+  <div class="card-grid">
+    <div class="card">
+      <div class="icon">⚡</div>
+      <h4>Berbasis HTML</h4>
+      <p>Objek 3D ditulis seperti tag HTML biasa: <code>&lt;a-box&gt;</code>, <code>&lt;a-sphere&gt;</code>, dst.</p>
+    </div>
+    <div class="card">
+      <div class="icon">🔧</div>
+      <h4>Entity-Component</h4>
+      <p>Sistem modular: setiap objek (entity) bisa ditambah kemampuan (component) seperti fisika, animasi, dll.</p>
+    </div>
+    <div class="card">
+      <div class="icon">📱</div>
+      <h4>Cross-Platform</h4>
+      <p>Berjalan di desktop, mobile, dan headset VR (Oculus, HTC Vive) tanpa kode tambahan.</p>
+    </div>
+    <div class="card">
+      <div class="icon">🎯</div>
+      <h4>Berbasis Three.js</h4>
+      <p>Di balik layar A-Frame menggunakan Three.js, sehingga tetap bisa akses objek 3D secara langsung.</p>
+    </div>
+  </div>
+
+  <h3>🗂 Sistem Koordinat 3D</h3>
+  <p>A-Frame menggunakan sistem koordinat tangan-kanan (right-handed):</p>
+
+  <table>
+    <tr><th>Sumbu</th><th>Arah Positif</th><th>Contoh Penggunaan</th></tr>
+    <tr><td><code>X</code></td><td>Ke kanan</td><td>Gerak objek horizontal</td></tr>
+    <tr><td><code>Y</code></td><td>Ke atas</td><td>Ketinggian objek</td></tr>
+    <tr><td><code>Z</code></td><td>Ke arah kamera (depan)</td><td>Kedalaman/jarak ke kamera</td></tr>
+  </table>
+
+  <div class="info-box tip">
+    <div class="title">💡 Tips Koordinat</div>
+    <p>Kamera default berada di posisi <code>0 0 0</code> dan menghadap ke arah <code>-Z</code>.
+    Jadi untuk menaruh objek di depan kamera, gunakan posisi Z negatif, misal <code>0 1.5 -3</code>.</p>
+  </div>
+
+  <h3>🏗 Arsitektur Entity-Component-System (ECS)</h3>
+  <p>A-Frame menggunakan pola ECS yang umum dipakai di game engine profesional (Unity, Godot):</p>
+
+  <table>
+    <tr><th>Istilah</th><th>Penjelasan</th><th>Contoh</th></tr>
+    <tr><td><strong>Entity</strong></td><td>Objek kosong di scene, wadah komponen</td><td><code>&lt;a-entity&gt;</code></td></tr>
+    <tr><td><strong>Component</strong></td><td>Properti/perilaku yang ditambahkan ke entity</td><td><code>position</code>, <code>color</code>, <code>animation</code></td></tr>
+    <tr><td><strong>System</strong></td><td>Logika global yang mengelola komponen sejenis</td><td>Physics System, Audio System</td></tr>
+  </table>
+</section>
+
+<!-- ===== 3. KOMPONEN DASAR ===== -->
+<section id="komponen">
+  <div class="section-header">
+    <div class="section-number">3</div>
+    <h2>Komponen Dasar A-Frame</h2>
+  </div>
+
+  <h3>📦 Struktur Dasar Scene</h3>
+
+  <div class="code-wrapper">
+    <div class="code-header">
+      <span class="lang">HTML</span>
+      <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+    </div>
+    <pre><code><span class="cmt">&lt;!-- Sertakan library A-Frame --&gt;</span>
+<span class="tag">&lt;script</span> <span class="attr">src</span>=<span class="val">"https://aframe.io/releases/1.5.0/aframe.min.js"</span><span class="tag">&gt;&lt;/script&gt;</span>
+
+<span class="cmt">&lt;!-- Scene adalah wadah utama semua objek 3D --&gt;</span>
+<span class="tag">&lt;a-scene&gt;</span>
+
+  <span class="cmt">&lt;!-- Lantai --&gt;</span>
+  <span class="tag">&lt;a-plane</span>
+    <span class="attr">position</span>=<span class="val">"0 0 -4"</span>
+    <span class="attr">rotation</span>=<span class="val">"-90 0 0"</span>
+    <span class="attr">width</span>=<span class="val">"10"</span> <span class="attr">height</span>=<span class="val">"10"</span>
+    <span class="attr">color</span>=<span class="val">"#7BC8A4"</span><span class="tag">&gt;</span>
+  <span class="tag">&lt;/a-plane&gt;</span>
+
+  <span class="cmt">&lt;!-- Kotak merah --&gt;</span>
+  <span class="tag">&lt;a-box</span>
+    <span class="attr">position</span>=<span class="val">"-1 0.5 -3"</span>
+    <span class="attr">color</span>=<span class="val">"#ef4444"</span><span class="tag">&gt;</span>
+  <span class="tag">&lt;/a-box&gt;</span>
+
+  <span class="cmt">&lt;!-- Bola biru --&gt;</span>
+  <span class="tag">&lt;a-sphere</span>
+    <span class="attr">position</span>=<span class="val">"0 1.25 -5"</span>
+    <span class="attr">radius</span>=<span class="val">"1.25"</span>
+    <span class="attr">color</span>=<span class="val">"#3b82f6"</span><span class="tag">&gt;</span>
+  <span class="tag">&lt;/a-sphere&gt;</span>
+
+  <span class="cmt">&lt;!-- Langit / sky --&gt;</span>
+  <span class="tag">&lt;a-sky</span> <span class="attr">color</span>=<span class="val">"#87ceeb"</span><span class="tag">&gt;&lt;/a-sky&gt;</span>
+
+  <span class="cmt">&lt;!-- Kamera pemain --&gt;</span>
+  <span class="tag">&lt;a-camera</span> <span class="attr">position</span>=<span class="val">"0 1.6 0"</span><span class="tag">&gt;&lt;/a-camera&gt;</span>
+
+<span class="tag">&lt;/a-scene&gt;</span></code></pre>
+  </div>
+
+  <h3>🎨 Primitif Geometri</h3>
+  <p>A-Frame menyediakan berbagai bentuk geometri siap pakai:</p>
+
+  <table>
+    <tr><th>Tag</th><th>Bentuk</th><th>Atribut Utama</th></tr>
+    <tr><td><code>&lt;a-box&gt;</code></td><td>Kotak / Kubus</td><td><code>width</code>, <code>height</code>, <code>depth</code></td></tr>
+    <tr><td><code>&lt;a-sphere&gt;</code></td><td>Bola</td><td><code>radius</code>, <code>segments-width</code></td></tr>
+    <tr><td><code>&lt;a-cylinder&gt;</code></td><td>Silinder / Tabung</td><td><code>radius</code>, <code>height</code>, <code>open-ended</code></td></tr>
+    <tr><td><code>&lt;a-cone&gt;</code></td><td>Kerucut</td><td><code>radius-bottom</code>, <code>radius-top</code>, <code>height</code></td></tr>
+    <tr><td><code>&lt;a-plane&gt;</code></td><td>Bidang datar</td><td><code>width</code>, <code>height</code>, <code>rotation</code></td></tr>
+    <tr><td><code>&lt;a-torus&gt;</code></td><td>Donat / Ring</td><td><code>radius</code>, <code>radius-tubular</code></td></tr>
+    <tr><td><code>&lt;a-octahedron&gt;</code></td><td>Berlian 8 sisi</td><td><code>radius</code></td></tr>
+    <tr><td><code>&lt;a-sky&gt;</code></td><td>Langit / Background</td><td><code>color</code>, <code>src</code> (gambar 360°)</td></tr>
+  </table>
+
+  <h3>💡 Pencahayaan</h3>
+
+  <div class="code-wrapper">
+    <div class="code-header"><span class="lang">HTML</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+    <pre><code><span class="cmt">&lt;!-- Cahaya ambient: menerangi seluruh scene secara merata --&gt;</span>
+<span class="tag">&lt;a-light</span> <span class="attr">type</span>=<span class="val">"ambient"</span> <span class="attr">color</span>=<span class="val">"#ffffff"</span> <span class="attr">intensity</span>=<span class="val">"0.5"</span><span class="tag">&gt;&lt;/a-light&gt;</span>
+
+<span class="cmt">&lt;!-- Point light: seperti bohlam, memancar ke segala arah --&gt;</span>
+<span class="tag">&lt;a-light</span> <span class="attr">type</span>=<span class="val">"point"</span>
+  <span class="attr">position</span>=<span class="val">"0 4 0"</span>
+  <span class="attr">color</span>=<span class="val">"#ffff00"</span>
+  <span class="attr">intensity</span>=<span class="val">"1.5"</span>
+  <span class="attr">distance</span>=<span class="val">"20"</span><span class="tag">&gt;&lt;/a-light&gt;</span>
+
+<span class="cmt">&lt;!-- Directional light: seperti sinar matahari --&gt;</span>
+<span class="tag">&lt;a-light</span> <span class="attr">type</span>=<span class="val">"directional"</span>
+  <span class="attr">position</span>=<span class="val">"1 4 -1"</span>
+  <span class="attr">color</span>=<span class="val">"#ffffff"</span>
+  <span class="attr">intensity</span>=<span class="val">"0.8"</span><span class="tag">&gt;&lt;/a-light&gt;</span></code></pre>
+  </div>
+
+  <h3>🎥 Kamera & Kontrol</h3>
+
+  <div class="code-wrapper">
+    <div class="code-header"><span class="lang">HTML</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+    <pre><code><span class="cmt">&lt;!-- Kamera first-person dengan kontrol WASD dan mouse look --&gt;</span>
+<span class="tag">&lt;a-entity</span> <span class="attr">id</span>=<span class="val">"rig"</span> <span class="attr">position</span>=<span class="val">"0 0 0"</span><span class="tag">&gt;</span>
+  <span class="tag">&lt;a-camera</span>
+    <span class="attr">wasd-controls</span>=<span class="val">"acceleration: 30"</span>
+    <span class="attr">look-controls</span>=<span class="val">"pointerLockEnabled: true"</span>
+    <span class="attr">position</span>=<span class="val">"0 1.6 0"</span><span class="tag">&gt;</span>
+  <span class="tag">&lt;/a-camera&gt;</span>
+<span class="tag">&lt;/a-entity&gt;</span>
+
+<span class="cmt">&lt;!-- Tips: Bungkus kamera dalam entity "rig" agar lebih mudah
+     memindahkan pemain secara programatik via JavaScript --&gt;</span></code></pre>
+  </div>
+</section>
+
+<!-- ===== 4. PRAKTIK PERTAMA ===== -->
+<section id="praktik">
+  <div class="section-header">
+    <div class="section-number">4</div>
+    <h2>Praktik: Scene Pertama</h2>
+  </div>
+
+  <div class="info-box info">
+    <div class="title">🎯 Target</div>
+    <p>Buat file HTML sederhana dengan scene 3D yang berisi beberapa objek dan bisa dijelajahi dengan keyboard dan mouse.</p>
+  </div>
+
+  <div class="steps">
+    <div class="step">
+      <div class="step-num"></div>
+      <div class="step-content">
+        <h4>Buat file baru</h4>
+        <p>Buat file <code>scene-pertama.html</code> di folder praktikum kamu. Pastikan terhubung ke internet agar library A-Frame bisa dimuat.</p>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num"></div>
+      <div class="step-content">
+        <h4>Tulis struktur dasar</h4>
+        <p>Salin template kode di bawah ke dalam file. Perhatikan setiap bagian dan atributnya.</p>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num"></div>
+      <div class="step-content">
+        <h4>Buka di browser</h4>
+        <p>Buka file menggunakan browser (Chrome/Firefox direkomendasikan). Klik layar untuk mengaktifkan pointer lock, lalu gunakan WASD untuk berjalan dan mouse untuk melihat.</p>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num"></div>
+      <div class="step-content">
+        <h4>Eksplorasi & modifikasi</h4>
+        <p>Ubah warna, ukuran, dan posisi objek. Coba tambah objek baru menggunakan primitif yang berbeda.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="code-wrapper">
+    <div class="code-header"><span class="lang">HTML — scene-pertama.html</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+    <pre><code><span class="tag">&lt;!DOCTYPE html&gt;</span>
+<span class="tag">&lt;html</span> <span class="attr">lang</span>=<span class="val">"id"</span><span class="tag">&gt;</span>
+<span class="tag">&lt;head&gt;</span>
+  <span class="tag">&lt;meta</span> <span class="attr">charset</span>=<span class="val">"UTF-8"</span><span class="tag">&gt;</span>
+  <span class="tag">&lt;title&gt;</span>Scene Pertamaku<span class="tag">&lt;/title&gt;</span>
+  <span class="tag">&lt;script</span> <span class="attr">src</span>=<span class="val">"https://aframe.io/releases/1.5.0/aframe.min.js"</span><span class="tag">&gt;&lt;/script&gt;</span>
+<span class="tag">&lt;/head&gt;</span>
+<span class="tag">&lt;body&gt;</span>
+
+<span class="tag">&lt;a-scene&gt;</span>
+
+  <span class="cmt">&lt;!-- ===== Lantai ===== --&gt;</span>
+  <span class="tag">&lt;a-plane</span>
+    <span class="attr">position</span>=<span class="val">"0 0 0"</span>
+    <span class="attr">rotation</span>=<span class="val">"-90 0 0"</span>
+    <span class="attr">width</span>=<span class="val">"20"</span> <span class="attr">height</span>=<span class="val">"20"</span>
+    <span class="attr">color</span>=<span class="val">"#4a7c59"</span><span class="tag">&gt;</span>
+  <span class="tag">&lt;/a-plane&gt;</span>
+
+  <span class="cmt">&lt;!-- ===== Objek-objek ===== --&gt;</span>
+  <span class="tag">&lt;a-box</span> <span class="attr">position</span>=<span class="val">"-2 0.5 -4"</span> <span class="attr">color</span>=<span class="val">"#ef4444"</span><span class="tag">&gt;&lt;/a-box&gt;</span>
+  <span class="tag">&lt;a-sphere</span> <span class="attr">position</span>=<span class="val">"0 1 -5"</span> <span class="attr">radius</span>=<span class="val">"1"</span> <span class="attr">color</span>=<span class="val">"#3b82f6"</span><span class="tag">&gt;&lt;/a-sphere&gt;</span>
+  <span class="tag">&lt;a-cylinder</span> <span class="attr">position</span>=<span class="val">"2 1 -4"</span> <span class="attr">radius</span>=<span class="val">"0.5"</span> <span class="attr">height</span>=<span class="val">"2"</span> <span class="attr">color</span>=<span class="val">"#f59e0b"</span><span class="tag">&gt;&lt;/a-cylinder&gt;</span>
+
+  <span class="cmt">&lt;!-- ===== Pencahayaan ===== --&gt;</span>
+  <span class="tag">&lt;a-light</span> <span class="attr">type</span>=<span class="val">"ambient"</span> <span class="attr">intensity</span>=<span class="val">"0.5"</span><span class="tag">&gt;&lt;/a-light&gt;</span>
+  <span class="tag">&lt;a-light</span> <span class="attr">type</span>=<span class="val">"directional"</span> <span class="attr">position</span>=<span class="val">"1 4 -1"</span> <span class="attr">intensity</span>=<span class="val">"0.8"</span><span class="tag">&gt;&lt;/a-light&gt;</span>
+
+  <span class="cmt">&lt;!-- ===== Langit ===== --&gt;</span>
+  <span class="tag">&lt;a-sky</span> <span class="attr">color</span>=<span class="val">"#87ceeb"</span><span class="tag">&gt;&lt;/a-sky&gt;</span>
+
+  <span class="cmt">&lt;!-- ===== Kamera ===== --&gt;</span>
+  <span class="tag">&lt;a-entity</span> <span class="attr">id</span>=<span class="val">"rig"</span> <span class="attr">position</span>=<span class="val">"0 0 0"</span><span class="tag">&gt;</span>
+    <span class="tag">&lt;a-camera</span>
+      <span class="attr">wasd-controls</span>=<span class="val">"acceleration: 20"</span>
+      <span class="attr">look-controls</span>=<span class="val">"pointerLockEnabled: true"</span>
+      <span class="attr">position</span>=<span class="val">"0 1.6 0"</span><span class="tag">&gt;</span>
+    <span class="tag">&lt;/a-camera&gt;</span>
+  <span class="tag">&lt;/a-entity&gt;</span>
+
+<span class="tag">&lt;/a-scene&gt;</span>
+
+<span class="tag">&lt;/body&gt;</span>
+<span class="tag">&lt;/html&gt;</span></code></pre>
+  </div>
+
+  <div class="info-box warn">
+    <div class="title">⚠️ Perhatian</div>
+    <p>Jika membuka file langsung via <code>file://</code>, beberapa fitur (seperti load texture dari URL) mungkin terblokir CORS.
+    Gunakan VS Code Live Server </code> untuk hasil terbaik.</p>
+  </div>
+</section>
+
+<!-- ===== 5. ANIMASI ===== -->
+<section id="animasi">
+  <div class="section-header">
+    <div class="section-number">5</div>
+    <h2>Animasi & Event</h2>
+  </div>
+
+  <h3>🎬 Komponen Animation</h3>
+  <p>A-Frame memiliki komponen <code>animation</code> bawaan yang sangat powerful:</p>
+
+  <div class="code-wrapper">
+    <div class="code-header"><span class="lang">HTML</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+    <pre><code><span class="cmt">&lt;!-- Rotasi terus-menerus (seperti baling-baling) --&gt;</span>
+<span class="tag">&lt;a-box</span>
+  <span class="attr">position</span>=<span class="val">"0 1 -3"</span>
+  <span class="attr">color</span>=<span class="val">"#7c3aed"</span>
+  <span class="attr">animation</span>=<span class="val">"property: rotation;
+             to: 0 360 0;
+             dur: 2000;
+             easing: linear;
+             loop: true"</span><span class="tag">&gt;</span>
+<span class="tag">&lt;/a-box&gt;</span>
+
+<span class="cmt">&lt;!-- Animasi naik-turun (yoyo/pingpong) --&gt;</span>
+<span class="tag">&lt;a-sphere</span>
+  <span class="attr">position</span>=<span class="val">"2 0.5 -3"</span>
+  <span class="attr">color</span>=<span class="val">"#22c55e"</span>
+  <span class="attr">animation</span>=<span class="val">"property: position;
+             from: 2 0.5 -3;
+             to:   2 2.5 -3;
+             dur: 1000;
+             dir: alternate;
+             easing: easeInOutSine;
+             loop: true"</span><span class="tag">&gt;</span>
+<span class="tag">&lt;/a-sphere&gt;</span>
+
+<span class="cmt">&lt;!-- Beberapa animasi sekaligus (tambah suffix __nama) --&gt;</span>
+<span class="tag">&lt;a-cone</span>
+  <span class="attr">position</span>=<span class="val">"-2 1 -3"</span>
+  <span class="attr">color</span>=<span class="val">"#f59e0b"</span>
+  <span class="attr">animation</span>=<span class="val">"property: rotation; to: 360 0 0; dur: 3000; loop: true"</span>
+  <span class="attr">animation__scale</span>=<span class="val">"property: scale;
+                   from: 1 1 1; to: 1.5 1.5 1.5;
+                   dur: 800; dir: alternate; loop: true"</span><span class="tag">&gt;</span>
+<span class="tag">&lt;/a-cone&gt;</span></code></pre>
+  </div>
+
+  <h3>🖱 Event Handling (Klik & Hover)</h3>
+
+  <div class="code-wrapper">
+    <div class="code-header"><span class="lang">HTML + JavaScript</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+    <pre><code><span class="tag">&lt;a-scene&gt;</span>
+  <span class="cmt">&lt;!-- Cursor untuk deteksi klik --&gt;</span>
+  <span class="tag">&lt;a-camera&gt;</span>
+    <span class="tag">&lt;a-cursor</span> <span class="attr">color</span>=<span class="val">"white"</span><span class="tag">&gt;&lt;/a-cursor&gt;</span>
+  <span class="tag">&lt;/a-camera&gt;</span>
+
+  <span class="cmt">&lt;!-- Objek yang bisa diklik --&gt;</span>
+  <span class="tag">&lt;a-box</span>
+    <span class="attr">id</span>=<span class="val">"kotak"</span>
+    <span class="attr">position</span>=<span class="val">"0 1 -3"</span>
+    <span class="attr">color</span>=<span class="val">"#3b82f6"</span>
+    <span class="attr">class</span>=<span class="val">"clickable"</span>
+    <span class="tag">/&gt;</span>
+<span class="tag">&lt;/a-scene&gt;</span>
+
+<span class="tag">&lt;script&gt;</span>
+  <span class="kw">const</span> kotak = document.<span class="fn">getElementById</span>(<span class="str">'kotak'</span>);
+
+  <span class="cmt">// Event klik</span>
+  kotak.<span class="fn">addEventListener</span>(<span class="str">'click'</span>, () => {
+    <span class="kw">const</span> colors = [<span class="str">'#ef4444'</span>, <span class="str">'#22c55e'</span>, <span class="str">'#f59e0b'</span>, <span class="str">'#a78bfa'</span>];
+    <span class="kw">const</span> warna = colors[Math.<span class="fn">floor</span>(Math.<span class="fn">random</span>() * colors.length)];
+    kotak.<span class="fn">setAttribute</span>(<span class="str">'color'</span>, warna);
+  });
+
+  <span class="cmt">// Event hover masuk</span>
+  kotak.<span class="fn">addEventListener</span>(<span class="str">'mouseenter'</span>, () => {
+    kotak.<span class="fn">setAttribute</span>(<span class="str">'scale'</span>, <span class="str">'1.2 1.2 1.2'</span>);
+  });
+
+  <span class="cmt">// Event hover keluar</span>
+  kotak.<span class="fn">addEventListener</span>(<span class="str">'mouseleave'</span>, () => {
+    kotak.<span class="fn">setAttribute</span>(<span class="str">'scale'</span>, <span class="str">'1 1 1'</span>);
+  });
+<span class="tag">&lt;/script&gt;</span></code></pre>
+  </div>
+
+  <h3>📐 Easing Functions</h3>
+  <table>
+    <tr><th>Easing</th><th>Efek</th></tr>
+    <tr><td><code>linear</code></td><td>Kecepatan konstan (cocok untuk rotasi)</td></tr>
+    <tr><td><code>easeInOutSine</code></td><td>Mulai lambat, cepat di tengah, lambat di akhir (natural)</td></tr>
+    <tr><td><code>easeOutBounce</code></td><td>Efek memantul di akhir</td></tr>
+    <tr><td><code>easeOutElastic</code></td><td>Efek per/karet di akhir</td></tr>
+    <tr><td><code>easeInQuad</code></td><td>Mulai lambat, makin cepat</td></tr>
+    <tr><td><code>easeOutQuad</code></td><td>Mulai cepat, melambat di akhir</td></tr>
+  </table>
+</section>
+
+<!-- ===== 6. BIKIN GAME ===== -->
+<section id="game">
+  <div class="section-header">
+    <div class="section-number">6</div>
+    <h2>Membangun Game: Gem Hunter 3D</h2>
+  </div>
+
+  <p>Kita akan membuat game <strong>Gem Hunter 3D</strong> — pemain berjalan di arena dan mengumpulkan permata berkilau, sembari menghindari kotak bahaya.</p>
+
+  <div class="card-grid">
+    <div class="card">
+      <div class="icon">🎯</div>
+      <h4>Mekanik Game</h4>
+      <p>Jalan ke arah permata untuk mengumpulkannya. Kumpulkan semua sebelum waktu habis.</p>
+    </div>
+    <div class="card">
+      <div class="icon">❤️</div>
+      <h4>HP System</h4>
+      <p>Pemain punya 3 HP. Menyentuh kotak merah mengurangi 1 HP.</p>
+    </div>
+    <div class="card">
+      <div class="icon">⏱</div>
+      <h4>Timer</h4>
+      <p>60 detik untuk mengumpulkan semua permata. Waktu habis = Game Over.</p>
+    </div>
+    <div class="card">
+      <div class="icon">💎</div>
+      <h4>Skor</h4>
+      <p>Setiap permata bernilai 1 poin. Kumpulkan semua untuk menang!</p>
+    </div>
+  </div>
+
+  <h3>🗺 Desain Scene & Arena</h3>
+
+  <div class="code-wrapper">
+    <div class="code-header"><span class="lang">HTML — Struktur Scene</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+    <pre><code><span class="tag">&lt;a-scene</span> <span class="attr">vr-mode-ui</span>=<span class="val">"enabled: false"</span><span class="tag">&gt;</span>
+
+  <span class="cmt">&lt;!-- Langit malam --&gt;</span>
+  <span class="tag">&lt;a-sky</span> <span class="attr">color</span>=<span class="val">"#0f0c29"</span><span class="tag">&gt;&lt;/a-sky&gt;</span>
+
+  <span class="cmt">&lt;!-- Lantai --&gt;</span>
+  <span class="tag">&lt;a-plane</span>
+    <span class="attr">rotation</span>=<span class="val">"-90 0 0"</span>
+    <span class="attr">width</span>=<span class="val">"60"</span> <span class="attr">height</span>=<span class="val">"60"</span>
+    <span class="attr">color</span>=<span class="val">"#1e1b4b"</span><span class="tag">&gt;</span>
+  <span class="tag">&lt;/a-plane&gt;</span>
+
+  <span class="cmt">&lt;!-- Dinding 4 sisi --&gt;</span>
+  <span class="tag">&lt;a-box</span> <span class="attr">position</span>=<span class="val">"0 2 -30"</span>  <span class="attr">width</span>=<span class="val">"60"</span> <span class="attr">height</span>=<span class="val">"4"</span> <span class="attr">depth</span>=<span class="val">"0.5"</span> <span class="attr">color</span>=<span class="val">"#312e81"</span><span class="tag">&gt;&lt;/a-box&gt;</span>
+  <span class="tag">&lt;a-box</span> <span class="attr">position</span>=<span class="val">"0 2 30"</span>   <span class="attr">width</span>=<span class="val">"60"</span> <span class="attr">height</span>=<span class="val">"4"</span> <span class="attr">depth</span>=<span class="val">"0.5"</span> <span class="attr">color</span>=<span class="val">"#312e81"</span><span class="tag">&gt;&lt;/a-box&gt;</span>
+  <span class="tag">&lt;a-box</span> <span class="attr">position</span>=<span class="val">"-30 2 0"</span> <span class="attr">width</span>=<span class="val">"0.5"</span> <span class="attr">height</span>=<span class="val">"4"</span> <span class="attr">depth</span>=<span class="val">"60"</span> <span class="attr">color</span>=<span class="val">"#312e81"</span><span class="tag">&gt;&lt;/a-box&gt;</span>
+  <span class="tag">&lt;a-box</span> <span class="attr">position</span>=<span class="val">"30 2 0"</span>  <span class="attr">width</span>=<span class="val">"0.5"</span> <span class="attr">height</span>=<span class="val">"4"</span> <span class="attr">depth</span>=<span class="val">"60"</span> <span class="attr">color</span>=<span class="val">"#312e81"</span><span class="tag">&gt;&lt;/a-box&gt;</span>
+
+  <span class="cmt">&lt;!-- Pencahayaan --&gt;</span>
+  <span class="tag">&lt;a-light</span> <span class="attr">type</span>=<span class="val">"ambient"</span>  <span class="attr">color</span>=<span class="val">"#4c1d95"</span> <span class="attr">intensity</span>=<span class="val">"0.6"</span><span class="tag">&gt;&lt;/a-light&gt;</span>
+  <span class="tag">&lt;a-light</span> <span class="attr">type</span>=<span class="val">"point"</span> <span class="attr">position</span>=<span class="val">"0 8 0"</span> <span class="attr">color</span>=<span class="val">"#7c3aed"</span> <span class="attr">intensity</span>=<span class="val">"1.5"</span><span class="tag">&gt;&lt;/a-light&gt;</span>
+
+  <span class="cmt">&lt;!-- Container untuk gems & obstacles (diisi JavaScript) --&gt;</span>
+  <span class="tag">&lt;a-entity</span> <span class="attr">id</span>=<span class="val">"gems"</span><span class="tag">&gt;&lt;/a-entity&gt;</span>
+  <span class="tag">&lt;a-entity</span> <span class="attr">id</span>=<span class="val">"obstacles"</span><span class="tag">&gt;&lt;/a-entity&gt;</span>
+
+  <span class="cmt">&lt;!-- Kamera pemain --&gt;</span>
+  <span class="tag">&lt;a-entity</span> <span class="attr">id</span>=<span class="val">"rig"</span><span class="tag">&gt;</span>
+    <span class="tag">&lt;a-camera</span>
+      <span class="attr">id</span>=<span class="val">"camera"</span>
+      <span class="attr">wasd-controls</span>=<span class="val">"acceleration: 25"</span>
+      <span class="attr">look-controls</span>=<span class="val">"pointerLockEnabled: true"</span>
+      <span class="attr">position</span>=<span class="val">"0 1.6 0"</span><span class="tag">&gt;</span>
+    <span class="tag">&lt;/a-camera&gt;</span>
+  <span class="tag">&lt;/a-entity&gt;</span>
+
+<span class="tag">&lt;/a-scene&gt;</span></code></pre>
+  </div>
+
+  <h3>⚙️ Spawn Gems via JavaScript</h3>
+
+  <div class="code-wrapper">
+    <div class="code-header"><span class="lang">JavaScript — Membuat Gems Secara Dinamis</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+    <pre><code><span class="kw">function</span> <span class="fn">spawnGems</span>(jumlah) {
+  <span class="kw">const</span> container = document.<span class="fn">getElementById</span>(<span class="str">'gems'</span>);
+  <span class="kw">const</span> warna = [<span class="str">'#f59e0b'</span>, <span class="str">'#10b981'</span>, <span class="str">'#3b82f6'</span>, <span class="str">'#ec4899'</span>];
+
+  <span class="kw">for</span> (<span class="kw">let</span> i = <span class="num">0</span>; i < jumlah; i++) {
+    <span class="kw">const</span> x = Math.<span class="fn">random</span>() * <span class="num">50</span> - <span class="num">25</span>; <span class="cmt">// random -25 sampai 25</span>
+    <span class="kw">const</span> z = Math.<span class="fn">random</span>() * <span class="num">50</span> - <span class="num">25</span>;
+    <span class="kw">const</span> color = warna[i % warna.length];
+
+    <span class="cmt">// Buat entity gem</span>
+    <span class="kw">const</span> gem = document.<span class="fn">createElement</span>(<span class="str">'a-octahedron'</span>);
+    gem.<span class="fn">setAttribute</span>(<span class="str">'id'</span>, <span class="str">`gem-${i}`</span>);
+    gem.<span class="fn">setAttribute</span>(<span class="str">'position'</span>, <span class="str">`${x} 0.8 ${z}`</span>);
+    gem.<span class="fn">setAttribute</span>(<span class="str">'radius'</span>, <span class="str">'0.35'</span>);
+    gem.<span class="fn">setAttribute</span>(<span class="str">'color'</span>, color);
+    gem.<span class="fn">setAttribute</span>(<span class="str">'metalness'</span>, <span class="str">'0.9'</span>);
+
+    <span class="cmt">// Animasi rotasi + naik-turun</span>
+    gem.<span class="fn">setAttribute</span>(<span class="str">'animation'</span>,
+      <span class="str">'property: rotation; to: 0 360 0; dur: 2000; loop: true; easing: linear'</span>);
+    gem.<span class="fn">setAttribute</span>(<span class="str">'animation__bob'</span>,
+      <span class="str">'property: position; from: 0 0 0; to: 0 0.3 0; dur: 1200; dir: alternate; loop: true'</span>);
+
+    container.<span class="fn">appendChild</span>(gem);
+  }
+}</code></pre>
+  </div>
+
+  <h3>🔍 Collision Detection</h3>
+
+  <div class="code-wrapper">
+    <div class="code-header"><span class="lang">JavaScript — Deteksi Pemain Menyentuh Gem</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+    <pre><code><span class="kw">function</span> <span class="fn">cekKolisi</span>() {
+  <span class="kw">const</span> camera = document.<span class="fn">getElementById</span>(<span class="str">'camera'</span>);
+
+  setInterval(() => {
+    <span class="cmt">// Ambil posisi kamera di dunia 3D</span>
+    <span class="kw">const</span> posKamera = camera.object3D.<span class="fn">getWorldPosition</span>(<span class="kw">new</span> THREE.<span class="fn">Vector3</span>());
+
+    <span class="cmt">// Cek setiap gem</span>
+    document.<span class="fn">querySelectorAll</span>(<span class="str">'.gem'</span>).<span class="fn">forEach</span>(gem => {
+      <span class="kw">if</span> (gem.dataset.collected === <span class="str">'true'</span>) <span class="kw">return</span>;
+
+      <span class="kw">const</span> posGem = gem.object3D.<span class="fn">getWorldPosition</span>(<span class="kw">new</span> THREE.<span class="fn">Vector3</span>());
+      <span class="kw">const</span> jarak = posKamera.<span class="fn">distanceTo</span>(posGem);
+
+      <span class="kw">if</span> (jarak < <span class="num">1.2</span>) {    <span class="cmt">// threshold kolisi</span>
+        gem.dataset.collected = <span class="str">'true'</span>;
+        gem.<span class="fn">setAttribute</span>(<span class="str">'visible'</span>, <span class="kw">false</span>);
+        skor++;
+        <span class="fn">updateHUD</span>();
+      }
+    });
+  }, <span class="num">100</span>); <span class="cmt">// cek setiap 100ms</span>
+}</code></pre>
+  </div>
+
+  <div class="info-box tip">
+    <div class="title">💡 Cara Kerja Collision Detection</div>
+    <p>A-Frame tidak memiliki collision detection built-in yang sederhana untuk game.
+    Cara paling mudah adalah <strong>distance-based collision</strong>: ambil posisi dua objek menggunakan
+    <code>object3D.getWorldPosition()</code>, hitung jaraknya dengan <code>distanceTo()</code>,
+    lalu jika jarak kurang dari threshold maka terjadi kolisi.</p>
+  </div>
+
+  <h3>⏱ Sistem Timer & HUD</h3>
+
+  <div class="code-wrapper">
+    <div class="code-header"><span class="lang">JavaScript + HTML — Timer & Skor</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+    <pre><code><span class="cmt">// HTML untuk HUD (di luar a-scene)</span>
+<span class="tag">&lt;div</span> <span class="attr">id</span>=<span class="val">"hud"</span> <span class="attr">style</span>=<span class="val">"position:fixed; top:10px; left:50%;
+  transform:translateX(-50%); color:white; font-size:1.5em;
+  background:rgba(0,0,0,0.6); padding:8px 20px; border-radius:12px;"</span><span class="tag">&gt;</span>
+  ⏱ <span class="tag">&lt;span</span> <span class="attr">id</span>=<span class="val">"waktu"</span><span class="tag">&gt;</span>60<span class="tag">&lt;/span&gt;</span>s &nbsp; 💎 <span class="tag">&lt;span</span> <span class="attr">id</span>=<span class="val">"skor"</span><span class="tag">&gt;</span>0<span class="tag">&lt;/span&gt;</span>
+<span class="tag">&lt;/div&gt;</span>
+
+<span class="cmt">// JavaScript</span>
+<span class="kw">let</span> waktu = <span class="num">60</span>;
+<span class="kw">let</span> skor  = <span class="num">0</span>;
+
+<span class="kw">function</span> <span class="fn">mulaiTimer</span>() {
+  <span class="kw">const</span> interval = <span class="fn">setInterval</span>(() => {
+    waktu--;
+    document.<span class="fn">getElementById</span>(<span class="str">'waktu'</span>).textContent = waktu;
+
+    <span class="kw">if</span> (waktu <= <span class="num">0</span>) {
+      <span class="fn">clearInterval</span>(interval);
+      <span class="fn">gameOver</span>(<span class="kw">false</span>);  <span class="cmt">// kalah karena waktu habis</span>
+    }
+  }, <span class="num">1000</span>);
+}
+
+<span class="kw">function</span> <span class="fn">updateHUD</span>() {
+  document.<span class="fn">getElementById</span>(<span class="str">'skor'</span>).textContent = skor;
+  <span class="kw">if</span> (skor >= totalGems) <span class="fn">gameOver</span>(<span class="kw">true</span>); <span class="cmt">// menang!</span>
+}</code></pre>
+  </div>
+</section>
+
+<!-- ===== 7. LATIHAN ===== -->
+<section id="latihan">
+  <div class="section-header">
+    <div class="section-number">7</div>
+    <h2>Latihan & Kuis</h2>
+  </div>
+
+  <div class="info-box info">
+    <div class="title">📝 Petunjuk</div>
+    <p>Jawab pertanyaan berikut untuk mengukur pemahaman kamu. Klik "Cek Jawaban" setelah memilih.</p>
+  </div>
+
+  <div id="quizContainer">
+
+    <div class="quiz-item">
+      <div class="q">1. Fungsi dari tag <code>&lt;a-scene&gt;</code> dalam A-Frame adalah...</div>
+      <div class="opts">
+        <label><input type="radio" name="q1" value="a"> Menampilkan gambar 2D di halaman web</label>
+        <label><input type="radio" name="q1" value="b"> Wadah utama yang berisi semua objek dan elemen 3D</label>
+        <label><input type="radio" name="q1" value="c"> Mengatur ukuran font dan warna teks</label>
+        <label><input type="radio" name="q1" value="d"> Menghubungkan file JavaScript eksternal</label>
+      </div>
+      <button class="check-btn" onclick="cekJawaban(1, 'b')">Cek Jawaban</button>
+      <div class="feedback" id="fb1"></div>
+    </div>
+
+    <div class="quiz-item">
+      <div class="q">2. Untuk menaruh objek <em>tepat di depan kamera</em> (kamera menghadap -Z), posisi yang tepat adalah...</div>
+      <div class="opts">
+        <label><input type="radio" name="q2" value="a"> position="0 0 5"</label>
+        <label><input type="radio" name="q2" value="b"> position="0 0 -3"</label>
+        <label><input type="radio" name="q2" value="c"> position="5 0 0"</label>
+        <label><input type="radio" name="q2" value="d"> position="0 -3 0"</label>
+      </div>
+      <button class="check-btn" onclick="cekJawaban(2, 'b')">Cek Jawaban</button>
+      <div class="feedback" id="fb2"></div>
+    </div>
+
+    <div class="quiz-item">
+      <div class="q">3. Untuk membuat animasi rotasi <em>terus-menerus</em>, parameter apa yang wajib ditambahkan?</div>
+      <div class="opts">
+        <label><input type="radio" name="q3" value="a"> <code>repeat: true</code></label>
+        <label><input type="radio" name="q3" value="b"> <code>loop: true</code></label>
+        <label><input type="radio" name="q3" value="c"> <code>infinite: yes</code></label>
+        <label><input type="radio" name="q3" value="d"> <code>continue: forever</code></label>
+      </div>
+      <button class="check-btn" onclick="cekJawaban(3, 'b')">Cek Jawaban</button>
+      <div class="feedback" id="fb3"></div>
+    </div>
+
+    <div class="quiz-item">
+      <div class="q">4. Metode JavaScript mana yang digunakan untuk mendapatkan posisi objek A-Frame di dunia 3D?</div>
+      <div class="opts">
+        <label><input type="radio" name="q4" value="a"> <code>getPosition()</code></label>
+        <label><input type="radio" name="q4" value="b"> <code>getAttribute('position')</code></label>
+        <label><input type="radio" name="q4" value="c"> <code>object3D.getWorldPosition(new THREE.Vector3())</code></label>
+        <label><input type="radio" name="q4" value="d"> <code>position.get()</code></label>
+      </div>
+      <button class="check-btn" onclick="cekJawaban(4, 'c')">Cek Jawaban</button>
+      <div class="feedback" id="fb4"></div>
+    </div>
+
+    <div class="quiz-item">
+      <div class="q">5. Easing <code>easeOutBounce</code> menghasilkan efek...</div>
+      <div class="opts">
+        <label><input type="radio" name="q5" value="a"> Animasi berjalan dengan kecepatan konstan</label>
+        <label><input type="radio" name="q5" value="b"> Animasi mulai lambat lalu cepat</label>
+        <label><input type="radio" name="q5" value="c"> Animasi memantul di akhir sebelum berhenti</label>
+        <label><input type="radio" name="q5" value="d"> Animasi berputar sebelum berhenti</label>
+      </div>
+      <button class="check-btn" onclick="cekJawaban(5, 'c')">Cek Jawaban</button>
+      <div class="feedback" id="fb5"></div>
+    </div>
+
+  </div>
+
+  <div id="hasilKuis" style="display:none; margin-top:24px; padding:20px; background:var(--surface); border-radius:14px; border:1px solid var(--border); text-align:center;">
+    <div style="font-size:2em;">🏆</div>
+    <div style="font-size:1.2em; margin-top:8px; color:#a78bfa;">Nilai Kuis: <span id="nilaiKuis" style="color:#facc15; font-weight:800;"></span></div>
+  </div>
+
+  <h3>🛠 Latihan Coding</h3>
+  <p>Kerjakan tugas berikut di file HTML terpisah:</p>
+
+  <div class="steps">
+    <div class="step">
+      <div class="step-num"></div>
+      <div class="step-content">
+        <h4>Latihan A: Scene Tematik</h4>
+        <p>Buat scene dengan tema "Kota di Malam Hari". Gunakan minimal 5 jenis objek geometri berbeda, pencahayaan berwarna, dan langit gelap.</p>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num"></div>
+      <div class="step-content">
+        <h4>Latihan B: Objek Interaktif</h4>
+        <p>Tambahkan minimal 3 objek yang bereaksi ketika diklik: ubah warna, ukuran, atau gerakkan objek. Gunakan event listener JavaScript.</p>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num"></div>
+      <div class="step-content">
+        <h4>Latihan C: Modifikasi Game</h4>
+        <p>Buka file <code>game.html</code> dan tambahkan fitur: gem dengan nilai poin berbeda (warna emas = 3 poin, warna lain = 1 poin). Update sistem skor yang sesuai.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 8. TANTANGAN ===== -->
+<section id="tantangan">
+  <div class="section-header">
+    <div class="section-number">8</div>
+    <h2>Tantangan Lanjutan</h2>
+  </div>
+
+  <p>Untuk mahasiswa yang ingin mendalami lebih jauh, coba tantangan berikut:</p>
+
+  <div class="challenge">
+    <h4>🥉 Level Bronze — Tambah Fitur Game</h4>
+    <ul>
+      <li>Tambahkan efek suara saat mengumpulkan gem (gunakan <code>&lt;a-sound&gt;</code>)</li>
+      <li>Buat level 2 dengan jumlah gem lebih banyak dan waktu lebih singkat</li>
+      <li>Tambahkan leaderboard berbasis localStorage</li>
+    </ul>
+  </div>
+
+  <div class="challenge">
+    <h4>🥈 Level Silver — Mekanik Baru</h4>
+    <ul>
+      <li>Implementasikan power-up: ada gem khusus yang menambah waktu +10 detik</li>
+      <li>Tambahkan musuh yang bergerak mengikuti pemain (chase AI sederhana)</li>
+      <li>Buat minimap 2D di pojok layar menggunakan Canvas HTML</li>
+    </ul>
+  </div>
+
+  <div class="challenge">
+    <h4>🥇 Level Gold — Game Baru</h4>
+    <ul>
+      <li>Rancang dan buat game baru yang berbeda menggunakan A-Frame (maze, puzzle, platformer)</li>
+      <li>Integrasikan physics engine (aframe-physics-system) untuk gravitasi dan benturan realistis</li>
+      <li>Buat versi mobile dengan virtual joystick menggunakan nipplejs</li>
+    </ul>
+  </div>
+
+  <div class="info-box tip">
+    <div class="title">📚 Referensi Belajar Lanjutan</div>
+    <p>
+      • <strong>Dokumentasi resmi:</strong> aframe.io/docs<br>
+      • <strong>Komponen komunitas:</strong> npm / GitHub dengan prefix "aframe-"<br>
+      • <strong>A-Frame Inspector:</strong> Tekan <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>I</kbd> saat game berjalan untuk membuka editor visual 3D<br>
+      • <strong>Three.js Docs:</strong> threejs.org/docs — untuk akses objek 3D tingkat lanjut
+    </p>
+  </div>
+
+  <div style="text-align:center; margin-top:40px; padding:30px; background:var(--surface); border-radius:16px; border:1px solid var(--border);">
+    <div style="font-size:2.5em; margin-bottom:12px;">🎮</div>
+    <h3 style="color:#a78bfa; margin:0 0 12px;">Siap Bermain?</h3>
+    <p style="color:var(--muted); margin-bottom:20px;">Coba game demo yang kamu pelajari di modul ini!</p>
+    <a href="game.html" target="_blank" class="play-btn">▶ Buka Gem Hunter 3D</a>
+  </div>
+</section>
+
+</main>
+
+<script>
+/* ===== COPY CODE ===== */
+function copyCode(btn) {
+  const pre = btn.closest('.code-wrapper').querySelector('pre');
+  const text = pre.innerText;
+  navigator.clipboard.writeText(text).then(() => {
+    btn.textContent = '✓ Copied!';
+    setTimeout(() => btn.textContent = 'Copy', 1800);
+  });
+}
+
+/* ===== QUIZ ===== */
+let skorKuis = 0;
+let dijawab = new Set();
+
+function cekJawaban(nomorSoal, jawabanBenar) {
+  const dipilih = document.querySelector(`input[name="q${nomorSoal}"]:checked`);
+  const fb = document.getElementById(`fb${nomorSoal}`);
+
+  if (!dipilih) {
+    fb.textContent = '⚠️ Pilih salah satu jawaban dulu!';
+    fb.className = 'feedback';
+    return;
+  }
+
+  if (dijawab.has(nomorSoal)) {
+    fb.textContent = '✓ Sudah dijawab.';
+    return;
+  }
+
+  dijawab.add(nomorSoal);
+
+  if (dipilih.value === jawabanBenar) {
+    fb.textContent = '✅ Benar! Jawaban kamu tepat.';
+    fb.className = 'feedback correct';
+    skorKuis++;
+  } else {
+    fb.textContent = `❌ Kurang tepat. Jawaban yang benar: opsi ${jawabanBenar.toUpperCase()}.`;
+    fb.className = 'feedback wrong';
+  }
+
+  if (dijawab.size === 5) {
+    const nilai = Math.round((skorKuis / 5) * 100);
+    document.getElementById('nilaiKuis').textContent = `${nilai}/100 (${skorKuis}/5 benar)`;
+    document.getElementById('hasilKuis').style.display = 'block';
+    document.getElementById('hasilKuis').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+}
+</script>
+</body>
+</html>

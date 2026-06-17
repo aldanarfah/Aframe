@@ -1,0 +1,1099 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>🎯 Cosmic Shooter - AFrame Advanced</title>
+  <script src="https://aframe.io/releases/1.4.2/aframe.min.js"></script>
+  <style>
+    /* ===== MODIFIKASI 1: CSS UI Overlay yang lebih menarik ===== */
+    @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=Rajdhani:wght@400;600&display=swap');
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body { overflow: hidden; font-family: 'Rajdhani', sans-serif; }
+
+    /* HUD Overlay */
+    #hud {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    /* Score Panel */
+    #score-panel {
+      position: fixed;
+      top: 20px; left: 20px;
+      background: linear-gradient(135deg, rgba(0,0,0,0.7), rgba(20,20,60,0.8));
+      border: 1px solid rgba(0,200,255,0.4);
+      border-radius: 12px;
+      padding: 14px 20px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 0 20px rgba(0,200,255,0.2), inset 0 0 20px rgba(0,0,0,0.3);
+      pointer-events: none;
+      min-width: 180px;
+    }
+
+    .stat-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+    .stat-row:last-child { margin-bottom: 0; }
+
+    .stat-label {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 11px;
+      color: rgba(0,200,255,0.7);
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      min-width: 55px;
+    }
+
+    .stat-value {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 20px;
+      font-weight: 900;
+      color: #fff;
+      text-shadow: 0 0 10px rgba(0,200,255,0.8);
+      transition: all 0.2s;
+    }
+
+    .stat-value.flash {
+      color: #ff0;
+      text-shadow: 0 0 20px #ff0;
+      transform: scale(1.3);
+    }
+
+    /* Lives bar */
+    #lives-bar-container {
+      position: fixed;
+      top: 20px; right: 20px;
+      background: linear-gradient(135deg, rgba(0,0,0,0.7), rgba(60,0,20,0.8));
+      border: 1px solid rgba(255,80,80,0.4);
+      border-radius: 12px;
+      padding: 14px 20px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 0 20px rgba(255,80,80,0.2);
+      pointer-events: none;
+      min-width: 200px;
+    }
+
+    .lives-label {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 11px;
+      color: rgba(255,100,100,0.8);
+      letter-spacing: 2px;
+      margin-bottom: 8px;
+    }
+
+    #lives-bar-bg {
+      width: 100%;
+      height: 12px;
+      background: rgba(255,255,255,0.1);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    #lives-bar-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #ff4444, #ff8800);
+      border-radius: 6px;
+      transition: width 0.4s ease, background 0.4s ease;
+      box-shadow: 0 0 8px rgba(255,100,0,0.8);
+    }
+
+    #lives-text-num {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 13px;
+      color: #fff;
+      margin-top: 6px;
+      text-align: right;
+    }
+
+    /* Timer ring */
+    #timer-display {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      text-align: center;
+      pointer-events: none;
+    }
+
+    #timer-circle {
+      width: 80px; height: 80px;
+      border-radius: 50%;
+      background: conic-gradient(rgba(0,200,255,0.9) 0%, rgba(0,200,255,0.9) 100%, rgba(255,255,255,0.1) 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 20px rgba(0,200,255,0.4);
+      position: relative;
+    }
+
+    #timer-circle::before {
+      content: '';
+      position: absolute;
+      width: 64px; height: 64px;
+      background: rgba(5,10,30,0.9);
+      border-radius: 50%;
+    }
+
+    #timer-number {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 22px;
+      font-weight: 900;
+      color: #fff;
+      text-shadow: 0 0 10px rgba(0,200,255,0.8);
+      position: relative;
+      z-index: 1;
+    }
+
+    #timer-number.urgent {
+      color: #ff4444;
+      text-shadow: 0 0 15px #ff4444;
+      animation: pulse-urgent 0.5s infinite alternate;
+    }
+
+    @keyframes pulse-urgent {
+      from { transform: scale(1); }
+      to { transform: scale(1.15); }
+    }
+
+    /* Crosshair */
+    #crosshair {
+      position: fixed;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      width: 40px; height: 40px;
+    }
+
+    #crosshair::before, #crosshair::after {
+      content: '';
+      position: absolute;
+      background: rgba(0,255,200,0.8);
+      box-shadow: 0 0 6px rgba(0,255,200,0.8);
+    }
+    #crosshair::before {
+      width: 2px; height: 40px;
+      left: 50%; top: 0;
+      transform: translateX(-50%);
+    }
+    #crosshair::after {
+      width: 40px; height: 2px;
+      top: 50%; left: 0;
+      transform: translateY(-50%);
+    }
+
+    .crosshair-dot {
+      position: absolute;
+      width: 6px; height: 6px;
+      background: #0ff;
+      border-radius: 50%;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      box-shadow: 0 0 8px #0ff;
+    }
+
+    /* Combo popup */
+    #combo-display {
+      position: fixed;
+      top: 40%;
+      left: 50%;
+      transform: translateX(-50%);
+      font-family: 'Orbitron', sans-serif;
+      font-size: 36px;
+      font-weight: 900;
+      color: #ff0;
+      text-shadow: 0 0 20px #ff0, 0 0 40px #ff8800;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.3s;
+      z-index: 20;
+      letter-spacing: 4px;
+    }
+
+    /* Hit effect flash */
+    #hit-flash {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      pointer-events: none;
+      background: rgba(255,255,0,0.15);
+      opacity: 0;
+      z-index: 5;
+      transition: opacity 0.1s;
+    }
+
+    #damage-flash {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      pointer-events: none;
+      background: rgba(255,0,0,0.2);
+      opacity: 0;
+      z-index: 5;
+      transition: opacity 0.2s;
+    }
+
+    /* ===== MODIFIKASI 2: Game Over Screen yang keren ===== */
+    #game-over-screen {
+      display: none;
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: radial-gradient(ellipse at center, rgba(5,0,20,0.97) 0%, rgba(0,0,0,0.99) 100%);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      pointer-events: all;
+    }
+
+    #game-over-screen.show { display: flex; animation: fadeIn 0.6s ease; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: scale(0.95); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    .game-over-title {
+      font-family: 'Orbitron', sans-serif;
+      font-size: clamp(48px, 8vw, 90px);
+      font-weight: 900;
+      color: transparent;
+      background: linear-gradient(135deg, #ff4444, #ff8800, #ffcc00);
+      -webkit-background-clip: text;
+      background-clip: text;
+      text-align: center;
+      letter-spacing: 6px;
+      margin-bottom: 10px;
+      animation: glow-title 2s infinite alternate;
+    }
+
+    @keyframes glow-title {
+      from { filter: drop-shadow(0 0 10px rgba(255,100,0,0.5)); }
+      to { filter: drop-shadow(0 0 30px rgba(255,200,0,0.9)); }
+    }
+
+    .game-over-subtitle {
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 18px;
+      color: rgba(255,255,255,0.5);
+      letter-spacing: 8px;
+      text-transform: uppercase;
+      margin-bottom: 50px;
+    }
+
+    .score-card {
+      background: linear-gradient(135deg, rgba(20,20,60,0.9), rgba(0,10,40,0.9));
+      border: 1px solid rgba(0,200,255,0.3);
+      border-radius: 20px;
+      padding: 30px 60px;
+      text-align: center;
+      margin-bottom: 40px;
+      box-shadow: 0 0 40px rgba(0,100,255,0.2), inset 0 0 30px rgba(0,0,0,0.5);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .score-card::before {
+      content: '';
+      position: absolute;
+      top: -50%; left: -50%;
+      width: 200%; height: 200%;
+      background: conic-gradient(transparent, rgba(0,200,255,0.05), transparent 30%);
+      animation: rotate-bg 4s linear infinite;
+    }
+
+    @keyframes rotate-bg {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .final-score-label {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 12px;
+      color: rgba(0,200,255,0.6);
+      letter-spacing: 4px;
+      margin-bottom: 8px;
+      position: relative;
+    }
+
+    .final-score-value {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 64px;
+      font-weight: 900;
+      color: #fff;
+      text-shadow: 0 0 20px rgba(0,200,255,0.8);
+      position: relative;
+    }
+
+    .final-stats {
+      display: flex;
+      gap: 30px;
+      margin-top: 20px;
+      position: relative;
+    }
+
+    .final-stat {
+      text-align: center;
+    }
+
+    .final-stat-label {
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 12px;
+      color: rgba(255,255,255,0.4);
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+
+    .final-stat-val {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 22px;
+      color: #fff;
+    }
+
+    #restart-btn {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 4px;
+      text-transform: uppercase;
+      padding: 16px 50px;
+      background: linear-gradient(135deg, #0066ff, #0033aa);
+      color: #fff;
+      border: none;
+      border-radius: 50px;
+      cursor: pointer;
+      transition: all 0.3s;
+      box-shadow: 0 0 20px rgba(0,100,255,0.5);
+      position: relative;
+      overflow: hidden;
+    }
+
+    #restart-btn::before {
+      content: '';
+      position: absolute;
+      top: 0; left: -100%;
+      width: 100%; height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+      transition: left 0.5s;
+    }
+
+    #restart-btn:hover::before { left: 100%; }
+    #restart-btn:hover {
+      background: linear-gradient(135deg, #0088ff, #0055cc);
+      box-shadow: 0 0 35px rgba(0,150,255,0.8);
+      transform: translateY(-2px) scale(1.03);
+    }
+
+    /* Rating badge */
+    .rating-badge {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 14px;
+      padding: 6px 20px;
+      border-radius: 20px;
+      margin-top: 10px;
+      display: inline-block;
+      letter-spacing: 3px;
+    }
+
+    /* ===== MODIFIKASI 3: Start Screen ===== */
+    #start-screen {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: radial-gradient(ellipse at center, rgba(5,0,30,0.97) 0%, rgba(0,0,0,0.99) 100%);
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      pointer-events: all;
+    }
+
+    .start-title {
+      font-family: 'Orbitron', sans-serif;
+      font-size: clamp(36px, 6vw, 72px);
+      font-weight: 900;
+      color: transparent;
+      background: linear-gradient(135deg, #00c8ff, #0066ff, #00ffcc);
+      -webkit-background-clip: text;
+      background-clip: text;
+      text-align: center;
+      letter-spacing: 4px;
+      margin-bottom: 8px;
+      animation: glow-blue 2s infinite alternate;
+    }
+
+    @keyframes glow-blue {
+      from { filter: drop-shadow(0 0 10px rgba(0,150,255,0.5)); }
+      to { filter: drop-shadow(0 0 30px rgba(0,220,255,0.9)); }
+    }
+
+    .start-sub {
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 16px;
+      color: rgba(255,255,255,0.4);
+      letter-spacing: 8px;
+      text-transform: uppercase;
+      margin-bottom: 50px;
+    }
+
+    .start-instructions {
+      background: rgba(0,50,100,0.3);
+      border: 1px solid rgba(0,200,255,0.2);
+      border-radius: 16px;
+      padding: 24px 40px;
+      margin-bottom: 40px;
+      max-width: 440px;
+      text-align: center;
+    }
+
+    .instr-row {
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 15px;
+      color: rgba(255,255,255,0.7);
+      padding: 6px 0;
+      letter-spacing: 1px;
+    }
+
+    .instr-key {
+      display: inline-block;
+      background: rgba(0,200,255,0.15);
+      border: 1px solid rgba(0,200,255,0.3);
+      border-radius: 6px;
+      padding: 2px 10px;
+      color: #0cf;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 11px;
+      margin-right: 8px;
+    }
+
+    #start-btn {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 5px;
+      text-transform: uppercase;
+      padding: 18px 60px;
+      background: linear-gradient(135deg, #00aaff, #0044cc);
+      color: #fff;
+      border: none;
+      border-radius: 50px;
+      cursor: pointer;
+      transition: all 0.3s;
+      box-shadow: 0 0 25px rgba(0,150,255,0.6);
+      animation: pulse-btn 2s infinite;
+    }
+
+    @keyframes pulse-btn {
+      0%, 100% { box-shadow: 0 0 25px rgba(0,150,255,0.6); }
+      50% { box-shadow: 0 0 45px rgba(0,200,255,0.9); }
+    }
+
+    #start-btn:hover {
+      transform: scale(1.05);
+      background: linear-gradient(135deg, #00ccff, #0066ee);
+    }
+
+    /* Starfield canvas */
+    #starfield {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      z-index: -1;
+      pointer-events: none;
+    }
+
+    /* Kill feed */
+    #kill-feed {
+      position: fixed;
+      right: 20px;
+      bottom: 80px;
+      display: flex;
+      flex-direction: column-reverse;
+      gap: 6px;
+      pointer-events: none;
+      z-index: 15;
+    }
+
+    .kill-entry {
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 13px;
+      font-weight: 600;
+      color: #fff;
+      background: rgba(0,0,0,0.6);
+      border-left: 3px solid #ff0;
+      padding: 4px 10px;
+      border-radius: 0 6px 6px 0;
+      animation: slideIn 0.3s ease, fadeOut 2s ease 1s forwards;
+      letter-spacing: 1px;
+    }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateX(30px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+
+    @keyframes fadeOut {
+      from { opacity: 1; }
+      to { opacity: 0; }
+    }
+
+    /* Wave indicator */
+    #wave-display {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-family: 'Orbitron', sans-serif;
+      font-size: 13px;
+      color: rgba(0,200,255,0.7);
+      letter-spacing: 4px;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+
+<!-- Canvas untuk starfield -->
+<canvas id="starfield"></canvas>
+
+<!-- ===== MODIFIKASI 4: Start Screen ===== -->
+<div id="start-screen">
+  <div class="start-title">⚡ COSMIC SHOOTER</div>
+  <div class="start-sub">A-Frame Advanced Edition</div>
+  <div class="start-instructions">
+    <div class="instr-row"><span class="instr-key">CLICK</span> Tembak target untuk poin</div>
+    <div class="instr-row"><span class="instr-key">COMBO</span> Tembak berturut-turut = bonus poin!</div>
+    <div class="instr-row"><span class="instr-key">❤️</span> Target lolos = nyawa berkurang</div>
+    <div class="instr-row"><span class="instr-key">⚡</span> Target kuning = BONUS poin!</div>
+    <div class="instr-row"><span class="instr-key">💀</span> Target hitam = BAHAYA!</div>
+  </div>
+  <button id="start-btn" onclick="startGame()">▶ MULAI GAME</button>
+</div>
+
+<!-- ===== MODIFIKASI 5: Game Over Screen baru (bukan alert) ===== -->
+<div id="game-over-screen">
+  <div class="game-over-title">GAME OVER</div>
+  <div class="game-over-subtitle">Mission Failed</div>
+  <div class="score-card">
+    <div class="final-score-label">FINAL SCORE</div>
+    <div class="final-score-value" id="final-score-val">0</div>
+    <div id="rating-badge" class="rating-badge"></div>
+    <div class="final-stats">
+      <div class="final-stat">
+        <div class="final-stat-label">Hits</div>
+        <div class="final-stat-val" id="final-hits">0</div>
+      </div>
+      <div class="final-stat">
+        <div class="final-stat-label">Best Combo</div>
+        <div class="final-stat-val" id="final-combo">0</div>
+      </div>
+      <div class="final-stat">
+        <div class="final-stat-label">Wave</div>
+        <div class="final-stat-val" id="final-wave">1</div>
+      </div>
+    </div>
+  </div>
+  <button id="restart-btn" onclick="restartGame()">↺ MAIN LAGI</button>
+</div>
+
+<!-- HUD -->
+<div id="hud">
+  <!-- Score & Time -->
+  <div id="score-panel">
+    <div class="stat-row">
+      <div class="stat-label">SCORE</div>
+      <div class="stat-value" id="hud-score">0</div>
+    </div>
+    <div class="stat-row">
+      <div class="stat-label">COMBO</div>
+      <div class="stat-value" id="hud-combo" style="color:#ff0; text-shadow: 0 0 10px #ff0;">x1</div>
+    </div>
+  </div>
+
+  <!-- Timer -->
+  <div id="timer-display">
+    <div id="timer-circle">
+      <div id="timer-number">30</div>
+    </div>
+  </div>
+
+  <!-- Lives Bar -->
+  <div id="lives-bar-container">
+    <div class="lives-label">❤ LIVES</div>
+    <div id="lives-bar-bg">
+      <div id="lives-bar-fill"></div>
+    </div>
+    <div id="lives-text-num">100 / 100</div>
+  </div>
+
+  <!-- Crosshair -->
+  <div id="crosshair"><div class="crosshair-dot"></div></div>
+
+  <!-- Combo popup -->
+  <div id="combo-display"></div>
+
+  <!-- Hit flash -->
+  <div id="hit-flash"></div>
+  <div id="damage-flash"></div>
+
+  <!-- Kill feed -->
+  <div id="kill-feed"></div>
+
+  <!-- Wave -->
+  <div id="wave-display">◈ WAVE 1</div>
+</div>
+
+<!-- ===== A-FRAME SCENE ===== -->
+<a-scene>
+  <!-- Kamera tanpa cursor A-Frame (diganti crosshair CSS) -->
+  <!-- MODIFIKASI 6: Kamera tetap, cursor di-hide diganti CSS crosshair -->
+  <a-camera position="0 1.6 0">
+    <a-cursor color="transparent" opacity="0"></a-cursor>
+  </a-camera>
+
+  <!-- MODIFIKASI 7: Environment baru - Cyber Space theme -->
+  <!-- Sky diganti gradient biru gelap dengan nuansa sci-fi -->
+  <a-sky color="#050018"></a-sky>
+
+  <!-- Ground: Grid cyber -->
+  <a-plane
+    rotation="-90 0 0"
+    width="40" height="40"
+    color="#080830"
+    repeat="20 20"
+    material="wireframe: true; color: #0044ff; opacity: 0.4"
+  ></a-plane>
+
+  <!-- Ground solid di bawah grid -->
+  <a-plane
+    rotation="-90 0 0"
+    width="40" height="40"
+    color="#03001a"
+    position="0 -0.01 0"
+  ></a-plane>
+
+  <!-- MODIFIKASI 8: Lingkungan dekoratif - Pilar cyber -->
+  <a-box position="-6 1 -8" width="0.2" height="4" depth="0.2" color="#0044ff" material="emissive: #0022aa; emissiveIntensity: 0.5"></a-box>
+  <a-box position="6 1 -8" width="0.2" height="4" depth="0.2" color="#0044ff" material="emissive: #0022aa; emissiveIntensity: 0.5"></a-box>
+  <a-box position="-6 1 -15" width="0.2" height="4" depth="0.2" color="#004488" material="emissive: #002266; emissiveIntensity: 0.5"></a-box>
+  <a-box position="6 1 -15" width="0.2" height="4" depth="0.2" color="#004488" material="emissive: #002266; emissiveIntensity: 0.5"></a-box>
+
+  <!-- Fog effect via sphere besar -->
+  <a-sphere radius="30" color="#000020" material="side: back; opacity: 0.6; transparent: true"></a-sphere>
+
+  <!-- MODIFIKASI 9: Ambient light biru -->
+  <a-light type="ambient" color="#0022aa" intensity="0.8"></a-light>
+  <a-light type="directional" color="#00aaff" intensity="0.6" position="2 4 -2"></a-light>
+  <a-light type="point" color="#ff0044" intensity="0.5" position="-3 2 -5"></a-light>
+
+  <!-- MODIFIKASI 10: Sound baru - lebih keren -->
+  <a-entity id="sound-hit"
+    sound="src: https://interactive-examples.mdn.mozilla.net/media/cc0-audio/t-rex-roar.mp3; volume: 0.5"></a-entity>
+
+  <!-- UI teks A-Frame dihapus, diganti HTML HUD di atas -->
+</a-scene>
+
+<script>
+// ============================================================
+// MODIFIKASI 11: Sistem variabel game yang lebih lengkap
+// ============================================================
+let score = 0;
+let time = 30;
+let lives = 100;
+let maxLives = 100;
+let gameOver = false;
+let gameStarted = false;
+let combo = 1;
+let comboTimer = null;
+let totalHits = 0;
+let bestCombo = 1;
+let wave = 1;
+let timerInterval = null;
+let spawnedTargets = [];
+
+const scene = document.querySelector("a-scene");
+const soundHit = document.querySelector("#sound-hit");
+
+// HUD elements
+const hudScore  = document.getElementById("hud-score");
+const hudCombo  = document.getElementById("hud-combo");
+const timerNum  = document.getElementById("timer-number");
+const timerCircle = document.getElementById("timer-circle");
+const livesBarFill = document.getElementById("lives-bar-fill");
+const livesTextNum = document.getElementById("lives-text-num");
+const comboDisplay = document.getElementById("combo-display");
+const hitFlash  = document.getElementById("hit-flash");
+const damageFlash = document.getElementById("damage-flash");
+const killFeed  = document.getElementById("kill-feed");
+const waveDisplay = document.getElementById("wave-display");
+
+// ============================================================
+// MODIFIKASI 12: Starfield background animasi
+// ============================================================
+(function initStarfield() {
+  const canvas = document.getElementById("starfield");
+  const ctx = canvas.getContext("2d");
+  let stars = [];
+
+  function resize() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  }
+  resize();
+  window.addEventListener("resize", resize);
+
+  for (let i = 0; i < 200; i++) {
+    stars.push({
+      x: Math.random() * canvas.width,
+      y: Math.random() * canvas.height,
+      r: Math.random() * 1.5 + 0.3,
+      speed: Math.random() * 0.4 + 0.1,
+      opacity: Math.random()
+    });
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    stars.forEach(s => {
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(180,220,255,${s.opacity})`;
+      ctx.fill();
+      s.y += s.speed;
+      s.opacity = Math.abs(Math.sin(Date.now() * 0.001 + s.x));
+      if (s.y > canvas.height) s.y = 0;
+    });
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+// ============================================================
+// MODIFIKASI 13: Fungsi posisi random (lebih variatif)
+// ============================================================
+function randomPosition(wave) {
+  const spread = Math.min(3 + wave * 0.3, 6);
+  const x = (Math.random() * spread * 2) - spread;
+  const y = (Math.random() * 2.5) + 0.5;
+  const z = (Math.random() * -8) - 2;
+  return { x, y, z };
+}
+
+// ============================================================
+// MODIFIKASI 14: Tipe target berbeda-beda (BARU!)
+// ============================================================
+const TARGET_TYPES = [
+  // Normal - merah
+  { color: "#ff3333", radius: 0.45, points: 1,  shape: "sphere", speed: 2000, label: "NORMAL",  emissive: "#660000" },
+  // Fast - orange kecil
+  { color: "#ff8800", radius: 0.3,  points: 2,  shape: "sphere", speed: 1200, label: "FAST +2",  emissive: "#662200" },
+  // Big - biru besar, lambat
+  { color: "#3388ff", radius: 0.65, points: 3,  shape: "sphere", speed: 3000, label: "TANK +3",  emissive: "#001166" },
+  // Bonus - kuning, berkedip
+  { color: "#ffdd00", radius: 0.4,  points: 5,  shape: "sphere", speed: 1500, label: "⚡BONUS +5!", emissive: "#664400" },
+  // Danger - hitam, nyawa berkurang lebih jika tak ditembak
+  { color: "#222222", radius: 0.5,  points: 4,  shape: "sphere", speed: 1800, label: "💀DARK +4",  emissive: "#111111" },
+  // Box target
+  { color: "#00ff88", radius: 0.4,  points: 3,  shape: "box",    speed: 2200, label: "BOX +3",   emissive: "#004422" },
+];
+
+function getTargetType() {
+  const r = Math.random();
+  if (r < 0.30) return TARGET_TYPES[0]; // normal 30%
+  if (r < 0.50) return TARGET_TYPES[1]; // fast 20%
+  if (r < 0.65) return TARGET_TYPES[2]; // tank 15%
+  if (r < 0.78) return TARGET_TYPES[3]; // bonus 13%
+  if (r < 0.90) return TARGET_TYPES[4]; // dark 12%
+  return TARGET_TYPES[5];               // box 10%
+}
+
+// ============================================================
+// MODIFIKASI 15: Buat target dengan animasi dan tipe berbeda
+// ============================================================
+function createTarget() {
+  if (!gameStarted || gameOver) return;
+
+  const type = getTargetType();
+  const pos  = randomPosition(wave);
+  let target;
+
+  if (type.shape === "box") {
+    target = document.createElement("a-box");
+    target.setAttribute("width",  (type.radius * 2).toString());
+    target.setAttribute("height", (type.radius * 2).toString());
+    target.setAttribute("depth",  (type.radius * 2).toString());
+  } else {
+    target = document.createElement("a-sphere");
+    target.setAttribute("radius", type.radius.toString());
+  }
+
+  target.setAttribute("color", type.color);
+  target.setAttribute("position", `${pos.x} ${pos.y} ${pos.z}`);
+  target.setAttribute("material", `color: ${type.color}; emissive: ${type.emissive}; emissiveIntensity: 0.4; metalness: 0.3; roughness: 0.4`);
+
+  // MODIFIKASI 16: Animasi rotasi & bobbing pada target
+  target.setAttribute("animation__rotate", "property: rotation; to: 0 360 360; dur: 3000; easing: linear; loop: true");
+  target.setAttribute("animation__bob", `property: position; to: ${pos.x} ${pos.y + 0.3} ${pos.z}; dur: 1000; dir: alternate; easing: easeInOutSine; loop: true`);
+
+  // Target kuning: animasi scale berkedip
+  if (type.color === "#ffdd00") {
+    target.setAttribute("animation__pulse", "property: scale; from: 1 1 1; to: 1.2 1.2 1.2; dur: 500; dir: alternate; loop: true; easing: easeInOutSine");
+  }
+
+  let moveInterval = setInterval(() => {
+    if (!gameStarted || gameOver) return;
+    const newPos = randomPosition(wave);
+    target.setAttribute("animation__bob", `property: position; to: ${newPos.x} ${newPos.y + 0.3} ${newPos.z}; dur: 1000; dir: alternate; easing: easeInOutSine; loop: true`);
+    target.setAttribute("position", `${newPos.x} ${newPos.y} ${newPos.z}`);
+  }, type.speed);
+
+  // MODIFIKASI 17: Klik target → score + combo + efek
+  target.addEventListener("click", () => {
+    if (gameOver || !gameStarted) return;
+
+    // Score + combo
+    const gained = type.points * combo;
+    score += gained;
+    totalHits++;
+
+    // Combo system
+    combo++;
+    if (combo > bestCombo) bestCombo = combo;
+    clearTimeout(comboTimer);
+    comboTimer = setTimeout(() => { combo = 1; updateComboHUD(); }, 2000);
+
+    updateScoreHUD();
+    updateComboHUD();
+
+    // Flash kuning
+    triggerHitFlash();
+
+    // Sound
+    try { soundHit.components.sound.playSound(); } catch(e) {}
+
+    // Kill feed
+    addKillFeed(`${type.label} +${gained}`);
+
+    // Combo popup besar
+    if (combo > 2) showComboPopup(`COMBO x${combo}!`);
+
+    // Pindah target
+    const newPos = randomPosition(wave);
+    target.setAttribute("position", `${newPos.x} ${newPos.y} ${newPos.z}`);
+
+    // Animasi hit: scale cepat lalu normal
+    target.setAttribute("animation__hit", "property: scale; from: 1.5 1.5 1.5; to: 1 1 1; dur: 200; easing: easeOutElastic");
+  });
+
+  scene.appendChild(target);
+  spawnedTargets.push({ el: target, interval: moveInterval });
+
+  // MODIFIKASI 18: Berkurang nyawa per tipe (dark lebih bahaya)
+  const dmgAmount = (type.color === "#222222") ? 8 : 3;
+  const dmgInterval = setInterval(() => {
+    if (!gameStarted || gameOver) return;
+    lives -= dmgAmount;
+    if (lives < 0) lives = 0;
+    updateLivesHUD();
+    triggerDamageFlash();
+    if (lives <= 0) endGame();
+  }, 5000);
+
+  spawnedTargets[spawnedTargets.length - 1].dmgInterval = dmgInterval;
+
+  return target;
+}
+
+// ============================================================
+// MODIFIKASI 19: Update HUD functions
+// ============================================================
+function updateScoreHUD() {
+  hudScore.textContent = score;
+  hudScore.classList.add("flash");
+  setTimeout(() => hudScore.classList.remove("flash"), 200);
+}
+
+function updateComboHUD() {
+  hudCombo.textContent = "x" + combo;
+  if (combo >= 3) {
+    hudCombo.style.color = "#ff4400";
+    hudCombo.style.textShadow = "0 0 15px #ff4400";
+  } else if (combo >= 2) {
+    hudCombo.style.color = "#ffcc00";
+    hudCombo.style.textShadow = "0 0 10px #ffcc00";
+  } else {
+    hudCombo.style.color = "#ffffff";
+    hudCombo.style.textShadow = "0 0 5px rgba(255,255,255,0.3)";
+  }
+}
+
+function updateLivesHUD() {
+  const pct = Math.max(0, (lives / maxLives) * 100);
+  livesBarFill.style.width = pct + "%";
+  livesTextNum.textContent = `${Math.max(0,lives)} / ${maxLives}`;
+  if (pct < 30) {
+    livesBarFill.style.background = "linear-gradient(90deg, #ff0000, #ff4400)";
+    livesBarFill.style.boxShadow = "0 0 12px rgba(255,0,0,0.9)";
+  } else if (pct < 60) {
+    livesBarFill.style.background = "linear-gradient(90deg, #ff8800, #ffcc00)";
+  } else {
+    livesBarFill.style.background = "linear-gradient(90deg, #ff4444, #ff8800)";
+  }
+}
+
+function updateTimerHUD() {
+  timerNum.textContent = time;
+  const pct = time / 30;
+  timerCircle.style.background = `conic-gradient(rgba(0,200,255,0.9) ${pct*360}deg, rgba(255,255,255,0.1) 0deg)`;
+  if (time <= 10) {
+    timerNum.classList.add("urgent");
+    timerCircle.style.background = `conic-gradient(rgba(255,80,0,0.9) ${pct*360}deg, rgba(255,255,255,0.1) 0deg)`;
+  } else {
+    timerNum.classList.remove("urgent");
+  }
+}
+
+// ============================================================
+// MODIFIKASI 20: Efek visual - flash dan combo popup
+// ============================================================
+function triggerHitFlash() {
+  hitFlash.style.opacity = "1";
+  setTimeout(() => { hitFlash.style.opacity = "0"; }, 100);
+}
+
+function triggerDamageFlash() {
+  damageFlash.style.opacity = "1";
+  setTimeout(() => { damageFlash.style.opacity = "0"; }, 200);
+}
+
+function showComboPopup(text) {
+  comboDisplay.textContent = text;
+  comboDisplay.style.opacity = "1";
+  comboDisplay.style.fontSize = "36px";
+  clearTimeout(comboDisplay._timer);
+  comboDisplay._timer = setTimeout(() => { comboDisplay.style.opacity = "0"; }, 800);
+}
+
+// ============================================================
+// MODIFIKASI 21: Kill feed
+// ============================================================
+function addKillFeed(msg) {
+  const entry = document.createElement("div");
+  entry.className = "kill-entry";
+  entry.textContent = msg;
+  killFeed.prepend(entry);
+  setTimeout(() => { if (entry.parentNode) entry.remove(); }, 3200);
+  while (killFeed.children.length > 5) killFeed.lastChild.remove();
+}
+
+// ============================================================
+// MODIFIKASI 22: Wave system - makin lama makin sulit
+// ============================================================
+function startWave(w) {
+  wave = w;
+  waveDisplay.textContent = `◈ WAVE ${w}`;
+  showComboPopup(`WAVE ${w}!`);
+
+  const targetCount = Math.min(5 + (w - 1) * 2, 14);
+  for (let i = 0; i < targetCount; i++) {
+    setTimeout(() => createTarget(), i * 300);
+  }
+}
+
+// ============================================================
+// MODIFIKASI 23: Start & Restart Game
+// ============================================================
+function startGame() {
+  document.getElementById("start-screen").style.display = "none";
+  gameStarted = true;
+  startWave(1);
+  startTimer();
+}
+
+function startTimer() {
+  timerInterval = setInterval(() => {
+    if (gameOver || !gameStarted) return;
+    time--;
+    updateTimerHUD();
+
+    // Tiap 10 detik → wave baru (tambah target)
+    if (time === 20) startWave(2);
+    if (time === 10) startWave(3);
+
+    if (time <= 0) endGame();
+  }, 1000);
+}
+
+function restartGame() {
+  // Reset semua variabel
+  score = 0; time = 30; lives = 100; gameOver = false;
+  combo = 1; totalHits = 0; bestCombo = 1; wave = 1;
+
+  // Bersihkan target lama
+  spawnedTargets.forEach(t => {
+    clearInterval(t.interval);
+    clearInterval(t.dmgInterval);
+    if (t.el.parentNode) t.el.parentNode.removeChild(t.el);
+  });
+  spawnedTargets = [];
+
+  clearInterval(timerInterval);
+
+  // Reset HUD
+  updateScoreHUD();
+  updateComboHUD();
+  updateLivesHUD();
+  updateTimerHUD();
+
+  // Sembunyikan game over
+  document.getElementById("game-over-screen").classList.remove("show");
+
+  // Mulai ulang
+  gameStarted = true;
+  startWave(1);
+  startTimer();
+}
+
+// ============================================================
+// MODIFIKASI 24: End Game dengan rating & layar yang keren
+// ============================================================
+function endGame() {
+  gameOver = true;
+  clearInterval(timerInterval);
+
+  // Hitung rating
+  let rating = "", ratingColor = "";
+  if (score >= 80) { rating = "⭐ LEGENDARY"; ratingColor = "#ffcc00"; }
+  else if (score >= 50) { rating = "🔥 EPIC"; ratingColor = "#ff8800"; }
+  else if (score >= 30) { rating = "✅ GOOD"; ratingColor = "#00cc66"; }
+  else if (score >= 15) { rating = "👍 OK"; ratingColor = "#44aaff"; }
+  else { rating = "💀 TRY AGAIN"; ratingColor = "#ff4444"; }
+
+  // Tampilkan game over screen
+  setTimeout(() => {
+    document.getElementById("final-score-val").textContent = score;
+    document.getElementById("final-hits").textContent = totalHits;
+    document.getElementById("final-combo").textContent = "x" + bestCombo;
+    document.getElementById("final-wave").textContent = wave;
+
+    const badge = document.getElementById("rating-badge");
+    badge.textContent = rating;
+    badge.style.background = ratingColor + "22";
+    badge.style.border = "1px solid " + ratingColor;
+    badge.style.color = ratingColor;
+
+    document.getElementById("game-over-screen").classList.add("show");
+  }, 400);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,1157 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>Gem Hunter 3D - A-Frame Game</title>
+  <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; }
+
+    /* ── HUD ── */
+    #hud {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      padding: 14px 20px;
+      z-index: 999;
+      pointer-events: none;
+      font-family: 'Orbitron', sans-serif;
+    }
+    .hud-box {
+      background: linear-gradient(135deg, rgba(10,5,30,0.85), rgba(30,10,70,0.75));
+      border: 1px solid rgba(150,100,255,0.5);
+      border-radius: 10px;
+      padding: 8px 16px;
+      color: #e2d9ff;
+      font-size: 13px;
+      letter-spacing: 1px;
+      box-shadow: 0 0 14px rgba(120,60,255,0.4), inset 0 0 8px rgba(100,50,200,0.2);
+      backdrop-filter: blur(6px);
+      min-width: 110px;
+      text-align: center;
+    }
+    .hud-box .label {
+      font-size: 9px;
+      letter-spacing: 2px;
+      color: #a78bfa;
+      text-transform: uppercase;
+      margin-bottom: 2px;
+    }
+    .hud-box .value {
+      font-size: 20px;
+      font-weight: 700;
+      color: #fff;
+    }
+    #timerDisplay.danger { color: #f87171; animation: pulse 0.5s infinite alternate; }
+    @keyframes pulse { from { opacity: 1; } to { opacity: 0.4; } }
+
+    /* Combo display */
+    #comboDisplay {
+      position: fixed;
+      top: 90px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-family: 'Orbitron', sans-serif;
+      font-size: 15px;
+      color: #facc15;
+      letter-spacing: 3px;
+      text-shadow: 0 0 12px #facc15;
+      z-index: 999;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+    #comboDisplay.show { opacity: 1; }
+
+    /* Power-up indicator */
+    #powerupDisplay {
+      position: fixed;
+      bottom: 30px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-family: 'Orbitron', sans-serif;
+      font-size: 13px;
+      color: #34d399;
+      letter-spacing: 2px;
+      text-shadow: 0 0 10px #34d399;
+      z-index: 999;
+      pointer-events: none;
+      display: none;
+    }
+
+    /* ── MESSAGE ── */
+    #message {
+      position: fixed;
+      top: 48%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.8);
+      background: linear-gradient(135deg, rgba(10,5,30,0.92), rgba(50,20,100,0.85));
+      color: #facc15;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 1.4em;
+      font-weight: 700;
+      padding: 14px 34px;
+      border-radius: 14px;
+      border: 1.5px solid #facc15;
+      box-shadow: 0 0 30px rgba(250,204,21,0.4);
+      display: none;
+      z-index: 1000;
+      pointer-events: none;
+      letter-spacing: 2px;
+      transition: transform 0.15s, opacity 0.15s;
+    }
+    #message.show {
+      transform: translate(-50%, -50%) scale(1);
+    }
+
+    /* ── MINIMAP ── */
+    #minimap {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      width: 130px;
+      height: 130px;
+      background: rgba(5,2,20,0.75);
+      border: 1px solid rgba(120,80,255,0.5);
+      border-radius: 10px;
+      z-index: 999;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    #minimap canvas {
+      width: 100%;
+      height: 100%;
+    }
+    #minimapLabel {
+      position: absolute;
+      top: 4px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-family: 'Orbitron', sans-serif;
+      font-size: 7px;
+      letter-spacing: 2px;
+      color: #a78bfa;
+    }
+
+    /* ── OVERLAY / START / END ── */
+    #overlay {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(ellipse at 50% 40%, rgba(60,20,120,0.97), rgba(5,2,20,0.99));
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-family: 'Orbitron', sans-serif;
+      z-index: 9999;
+    }
+    .overlay-title {
+      font-size: 3.2em;
+      font-weight: 900;
+      letter-spacing: 4px;
+      text-shadow: 0 0 30px #a78bfa, 0 0 60px #7c3aed;
+      animation: titleGlow 2s ease-in-out infinite alternate;
+      margin-bottom: 6px;
+    }
+    @keyframes titleGlow {
+      from { text-shadow: 0 0 20px #a78bfa, 0 0 40px #7c3aed; }
+      to   { text-shadow: 0 0 40px #c4b5fd, 0 0 80px #a78bfa, 0 0 120px #7c3aed; }
+    }
+    .overlay-sub {
+      font-size: 0.85em;
+      letter-spacing: 6px;
+      color: #a78bfa;
+      margin-bottom: 30px;
+    }
+    .overlay-desc {
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 1.05em;
+      color: #c4b5fd;
+      margin-bottom: 8px;
+      text-align: center;
+      max-width: 460px;
+      line-height: 1.8;
+      letter-spacing: 0.5px;
+    }
+    .controls-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px 24px;
+      margin: 16px 0 28px;
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 0.95em;
+      color: #e2d9ff;
+    }
+    .controls-grid .key {
+      background: rgba(120,80,255,0.2);
+      border: 1px solid rgba(150,100,255,0.4);
+      border-radius: 6px;
+      padding: 4px 10px;
+      display: inline-block;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.8em;
+      margin-right: 6px;
+    }
+    .btn-start {
+      padding: 16px 52px;
+      font-size: 1em;
+      font-family: 'Orbitron', sans-serif;
+      font-weight: 700;
+      letter-spacing: 3px;
+      background: linear-gradient(135deg, #7c3aed, #4f46e5);
+      border: 1.5px solid #a78bfa;
+      border-radius: 12px;
+      color: white;
+      cursor: pointer;
+      transition: 0.2s;
+      box-shadow: 0 0 24px rgba(124,58,237,0.6);
+      text-transform: uppercase;
+    }
+    .btn-start:hover {
+      background: linear-gradient(135deg, #9d5cf7, #6366f1);
+      transform: scale(1.06);
+      box-shadow: 0 0 40px rgba(167,139,250,0.7);
+    }
+    .divider {
+      width: 280px;
+      height: 1px;
+      background: linear-gradient(to right, transparent, #7c3aed, transparent);
+      margin: 20px 0;
+    }
+    .stat-row {
+      display: flex;
+      gap: 30px;
+      margin-bottom: 20px;
+    }
+    .stat-box {
+      text-align: center;
+      background: rgba(120,80,255,0.15);
+      border: 1px solid rgba(150,100,255,0.3);
+      border-radius: 10px;
+      padding: 10px 20px;
+    }
+    .stat-box .sval {
+      font-size: 1.8em;
+      font-weight: 700;
+      color: #facc15;
+    }
+    .stat-box .slabel {
+      font-size: 0.65em;
+      letter-spacing: 2px;
+      color: #a78bfa;
+    }
+
+    /* stars background for overlay */
+    .stars {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      z-index: 0;
+    }
+    .stars span {
+      position: absolute;
+      background: white;
+      border-radius: 50%;
+      animation: twinkle var(--d) ease-in-out infinite alternate;
+      opacity: var(--o);
+    }
+    @keyframes twinkle { to { opacity: 0.1; transform: scale(0.5); } }
+    #overlay > *:not(.stars) { position: relative; z-index: 1; }
+  </style>
+</head>
+<body>
+
+<!-- HUD -->
+<div id="hud">
+  <div class="hud-box">
+    <div class="label">⏱ WAKTU</div>
+    <div class="value" id="timerDisplay">60</div>
+  </div>
+  <div class="hud-box">
+    <div class="label">💎 PERMATA</div>
+    <div class="value"><span id="scoreDisplay">0</span>/<span id="totalDisplay">0</span></div>
+  </div>
+  <div class="hud-box">
+    <div class="label">❤️ HP</div>
+    <div class="value" id="hpDisplay">♥♥♥</div>
+  </div>
+</div>
+
+<!-- Combo -->
+<div id="comboDisplay"></div>
+
+<!-- Power-up indicator -->
+<div id="powerupDisplay"></div>
+
+<!-- Minimap -->
+<div id="minimap">
+  <div id="minimapLabel">RADAR</div>
+  <canvas id="minimapCanvas" width="130" height="130"></canvas>
+</div>
+
+<!-- Message -->
+<div id="message"></div>
+
+<!-- Start Screen -->
+<div id="overlay">
+  <div class="stars" id="starsContainer"></div>
+  <div class="overlay-title">💎 GEM HUNTER 3D</div>
+  <div class="overlay-sub">CRYSTAL DIMENSION EDITION</div>
+  <div class="divider"></div>
+  <div class="overlay-desc">
+    Kumpulkan semua permata berkilau sebelum waktu habis!<br>
+    Hindari kubus merah dan cari power-up rahasia!
+  </div>
+  <div class="controls-grid">
+    <div><span class="key">W A S D</span> Bergerak</div>
+    <div><span class="key">MOUSE</span> Arahkan pandangan</div>
+    <div><span class="key">💎</span> Sentuh gem = +1 Poin</div>
+    <div><span class="key">⚡</span> Power-up = Bonus!</div>
+  </div>
+  <button class="btn-start" onclick="startGame()">▶ MULAI PETUALANGAN</button>
+</div>
+
+<!-- A-Frame Scene -->
+<a-scene
+  id="scene"
+  vr-mode-ui="enabled: false"
+  loading-screen="enabled: false"
+  fog="type: exponential; color: #09060f; density: 0.018">
+
+  <!-- Assets -->
+  <a-assets>
+    <a-mixin id="spin" animation="property: rotation; to: 0 360 0; dur: 2000; easing: linear; loop: true"></a-mixin>
+  </a-assets>
+
+  <!-- Sky — deep space gradient -->
+  <a-sky color="#09060f"></a-sky>
+
+  <!-- Stars particles -->
+  <a-entity id="starField"></a-entity>
+
+  <!-- Lantai -->
+  <a-plane id="floor"
+    position="0 0 0"
+    rotation="-90 0 0"
+    width="60" height="60"
+    color="#0d0b1e"
+    roughness="0.85"
+    metalness="0.2">
+  </a-plane>
+
+  <!-- Grid lines on floor -->
+  <a-entity id="floorLines"></a-entity>
+
+  <!-- Dinding batas — lebih tinggi & bercahaya -->
+  <a-box position="0 3 -30"  width="60" height="6" depth="0.4" color="#1e1060" roughness="0.2" metalness="0.9" opacity="0.85"></a-box>
+  <a-box position="0 3 30"   width="60" height="6" depth="0.4" color="#1e1060" roughness="0.2" metalness="0.9" opacity="0.85"></a-box>
+  <a-box position="-30 3 0"  width="0.4" height="6" depth="60" color="#1e1060" roughness="0.2" metalness="0.9" opacity="0.85"></a-box>
+  <a-box position="30 3 0"   width="0.4" height="6" depth="60" color="#1e1060" roughness="0.2" metalness="0.9" opacity="0.85"></a-box>
+
+  <!-- Lampu -->
+  <a-light type="ambient" color="#1a0a40" intensity="0.8"></a-light>
+  <a-light type="point" position="0 10 0" color="#7c3aed" intensity="2" distance="50"></a-light>
+  <a-light type="point" position="-20 5 -20" color="#2563eb" intensity="1.2" distance="30"></a-light>
+  <a-light type="point" position="20 5 20"  color="#ec4899" intensity="1.2" distance="30"></a-light>
+
+  <!-- Containers -->
+  <a-entity id="gems"></a-entity>
+  <a-entity id="obstacles"></a-entity>
+  <a-entity id="powerups"></a-entity>
+  <a-entity id="decorations"></a-entity>
+
+  <!-- Kamera -->
+  <a-entity id="rig" position="0 0 0">
+    <a-camera
+      id="camera"
+      wasd-controls="acceleration: 28; fly: false"
+      look-controls="pointerLockEnabled: true"
+      position="0 1.6 0">
+      <!-- Crosshair -->
+      <a-entity position="0 0 -0.5">
+        <a-ring color="#a78bfa" radius-inner="0.004" radius-outer="0.009" opacity="0.85"></a-ring>
+        <a-ring color="white"   radius-inner="0.011" radius-outer="0.013" opacity="0.35"></a-ring>
+      </a-entity>
+    </a-camera>
+  </a-entity>
+
+</a-scene>
+
+<script>
+/* ───────────────────────────────────────────────
+   GAME STATE
+─────────────────────────────────────────────── */
+let score = 0, totalGems = 0, hp = 3, timeLeft = 60;
+let gameRunning = false, timerInterval = null;
+let gemList = [], obstacleList = [], powerupList = [];
+let combo = 0, maxCombo = 0, comboTimeout = null;
+let shieldActive = false, speedActive = false;
+let powerupTimeout = null;
+let gemCollected = 0, obstacleHits = 0;
+
+const GEM_COLORS   = ['#f59e0b','#10b981','#3b82f6','#ec4899','#a78bfa','#f97316','#06b6d4','#84cc16'];
+const GEM_COUNT    = 18;
+const OBSTACLE_COUNT = 10;
+const POWERUP_COUNT  = 4;
+
+/* ───────────────────────────────────────────────
+   AUDIO (Web Audio API)
+─────────────────────────────────────────────── */
+let audioCtx = null;
+function getAudio() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  return audioCtx;
+}
+function playTone(freq, type, dur, vol=0.3, delay=0) {
+  try {
+    const ctx = getAudio();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.type = type; osc.frequency.value = freq;
+    gain.gain.setValueAtTime(vol, ctx.currentTime + delay);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + dur);
+    osc.start(ctx.currentTime + delay);
+    osc.stop(ctx.currentTime + delay + dur);
+  } catch(e) {}
+}
+function sfxCollect(combo) {
+  const base = 440 + combo * 60;
+  playTone(base, 'sine', 0.12, 0.25);
+  playTone(base * 1.5, 'sine', 0.15, 0.15, 0.1);
+}
+function sfxCombo() {
+  [523,659,784,1047].forEach((f,i) => playTone(f,'triangle',0.15,0.2,i*0.08));
+}
+function sfxHit() {
+  playTone(120,'sawtooth',0.3,0.4);
+  playTone(80,'square',0.2,0.3,0.1);
+}
+function sfxPowerup() {
+  [330,440,550,660,880].forEach((f,i) => playTone(f,'sine',0.18,0.18,i*0.07));
+}
+function sfxWin() {
+  [523,659,784,1047,1319].forEach((f,i) => playTone(f,'sine',0.3,0.25,i*0.12));
+}
+function sfxLose() {
+  [440,350,260,180].forEach((f,i) => playTone(f,'sawtooth',0.25,0.3,i*0.15));
+}
+
+/* ───────────────────────────────────────────────
+   STARS background (overlay)
+─────────────────────────────────────────────── */
+function buildStars() {
+  const c = document.getElementById('starsContainer');
+  for (let i = 0; i < 120; i++) {
+    const s = document.createElement('span');
+    const size = Math.random() * 2.5 + 0.5;
+    s.style.cssText = `
+      width:${size}px; height:${size}px;
+      top:${Math.random()*100}%; left:${Math.random()*100}%;
+      --d:${(Math.random()*3+1).toFixed(1)}s;
+      --o:${(Math.random()*0.7+0.3).toFixed(2)};
+      animation-delay:${(Math.random()*3).toFixed(1)}s;
+    `;
+    c.appendChild(s);
+  }
+}
+buildStars();
+
+/* ───────────────────────────────────────────────
+   STAR FIELD in 3D scene
+─────────────────────────────────────────────── */
+function buildStarField() {
+  const container = document.getElementById('starField');
+  for (let i = 0; i < 200; i++) {
+    const star = document.createElement('a-sphere');
+    const r = Math.random() * 0.06 + 0.02;
+    const angle = Math.random() * Math.PI * 2;
+    const dist  = Math.random() * 55 + 10;
+    const hy    = Math.random() * 30 + 5;
+    star.setAttribute('position', `${Math.cos(angle)*dist} ${hy} ${Math.sin(angle)*dist}`);
+    star.setAttribute('radius', r.toFixed(3));
+    star.setAttribute('color', '#ffffff');
+    star.setAttribute('opacity', (Math.random()*0.5+0.3).toFixed(2));
+    star.setAttribute('material', 'shader: flat');
+    container.appendChild(star);
+  }
+}
+
+/* ───────────────────────────────────────────────
+   FLOOR GRID LINES
+─────────────────────────────────────────────── */
+function buildFloorGrid() {
+  const container = document.getElementById('floorLines');
+  const step = 4, half = 28;
+  for (let i = -half; i <= half; i += step) {
+    const lx = document.createElement('a-box');
+    lx.setAttribute('position', `${i} 0.01 0`);
+    lx.setAttribute('width', '0.04');
+    lx.setAttribute('height', '0.01');
+    lx.setAttribute('depth', `${half*2}`);
+    lx.setAttribute('color', '#2d1b69');
+    lx.setAttribute('opacity', '0.5');
+    lx.setAttribute('material', 'shader: flat');
+    container.appendChild(lx);
+
+    const lz = document.createElement('a-box');
+    lz.setAttribute('position', `0 0.01 ${i}`);
+    lz.setAttribute('width', `${half*2}`);
+    lz.setAttribute('height', '0.01');
+    lz.setAttribute('depth', '0.04');
+    lz.setAttribute('color', '#2d1b69');
+    lz.setAttribute('opacity', '0.5');
+    lz.setAttribute('material', 'shader: flat');
+    container.appendChild(lz);
+  }
+}
+
+/* ───────────────────────────────────────────────
+   START GAME
+─────────────────────────────────────────────── */
+function startGame() {
+  document.getElementById('overlay').style.display = 'none';
+  score = 0; hp = 3; timeLeft = 60; gameRunning = true;
+  combo = 0; maxCombo = 0; obstacleHits = 0;
+  gemList = []; obstacleList = []; powerupList = [];
+  shieldActive = false; speedActive = false;
+
+  updateHUD();
+  buildStarField();
+  buildFloorGrid();
+  spawnGems();
+  spawnObstacles();
+  spawnPowerups();
+  spawnDecorations();
+  startTimer();
+  startCollisionLoop();
+  startMinimapLoop();
+}
+
+/* ───────────────────────────────────────────────
+   SPAWN GEMS — variasi bentuk lebih banyak
+─────────────────────────────────────────────── */
+function spawnGems() {
+  const container = document.getElementById('gems');
+  container.innerHTML = '';
+  totalGems = GEM_COUNT;
+
+  const shapes = ['a-octahedron','a-dodecahedron','a-tetrahedron'];
+
+  for (let i = 0; i < GEM_COUNT; i++) {
+    const x = randRange(-25, 25);
+    const z = randRange(-25, 25);
+    const color = GEM_COLORS[i % GEM_COLORS.length];
+    const shapeTag = shapes[i % shapes.length];
+
+    const gem = document.createElement('a-entity');
+    gem.setAttribute('id', `gem-${i}`);
+    gem.setAttribute('position', `${x} 0.9 ${z}`);
+    gem.dataset.collected = 'false';
+
+    // Shape
+    const shape = document.createElement(shapeTag);
+    shape.setAttribute('radius', '0.32');
+    shape.setAttribute('color', color);
+    shape.setAttribute('roughness', '0.05');
+    shape.setAttribute('metalness', '0.95');
+    shape.setAttribute('animation', `property: rotation; to: 0 360 0; dur: ${1600+i*80}; easing: linear; loop: true`);
+    shape.setAttribute('animation__bob', `property: position; from: 0 0 0; to: 0 0.28 0; dur: ${1000+i*60}; dir: alternate; easing: easeInOutSine; loop: true`);
+
+    // Glow light
+    const glow = document.createElement('a-light');
+    glow.setAttribute('type', 'point');
+    glow.setAttribute('color', color);
+    glow.setAttribute('intensity', '1.5');
+    glow.setAttribute('distance', '3.5');
+
+    // Outer ring
+    const ring = document.createElement('a-torus');
+    ring.setAttribute('radius', '0.52');
+    ring.setAttribute('radius-tubular', '0.018');
+    ring.setAttribute('color', color);
+    ring.setAttribute('opacity', '0.45');
+    ring.setAttribute('rotation', '90 0 0');
+    ring.setAttribute('animation', `property: rotation; from: 90 0 0; to: 90 360 0; dur: 3000; easing: linear; loop: true`);
+
+    // Inner ring (opposite direction)
+    const ring2 = document.createElement('a-torus');
+    ring2.setAttribute('radius', '0.38');
+    ring2.setAttribute('radius-tubular', '0.012');
+    ring2.setAttribute('color', '#ffffff');
+    ring2.setAttribute('opacity', '0.2');
+    ring2.setAttribute('rotation', '0 0 0');
+    ring2.setAttribute('animation', `property: rotation; from: 0 0 0; to: 0 -360 0; dur: 2200; easing: linear; loop: true`);
+
+    gem.appendChild(shape);
+    gem.appendChild(glow);
+    gem.appendChild(ring);
+    gem.appendChild(ring2);
+    container.appendChild(gem);
+    gemList.push(gem);
+  }
+
+  document.getElementById('totalDisplay').textContent = GEM_COUNT;
+}
+
+/* ───────────────────────────────────────────────
+   SPAWN OBSTACLES — beberapa bergerak (patrol)
+─────────────────────────────────────────────── */
+function spawnObstacles() {
+  const container = document.getElementById('obstacles');
+  container.innerHTML = '';
+
+  for (let i = 0; i < OBSTACLE_COUNT; i++) {
+    let x, z;
+    do {
+      x = randRange(-24, 24);
+      z = randRange(-24, 24);
+    } while (Math.abs(x) < 5 && Math.abs(z) < 5);
+
+    const isPatrol = i % 3 === 0; // setiap 3 obstacle, 1 bergerak
+    const obs = document.createElement('a-entity');
+    obs.setAttribute('id', `obs-${i}`);
+    obs.setAttribute('position', `${x} 1.2 ${z}`);
+
+    const box = document.createElement('a-box');
+    box.setAttribute('width', '1.4');
+    box.setAttribute('height', '2.2');
+    box.setAttribute('depth', '1.4');
+    box.setAttribute('color', '#dc2626');
+    box.setAttribute('roughness', '0.1');
+    box.setAttribute('metalness', '0.85');
+    // Bobbing up-down
+    box.setAttribute('animation', `property: position; from: 0 0 0; to: 0 0.5 0; dur: 900; dir: alternate; easing: easeInOutSine; loop: true`);
+    // Slow spin
+    box.setAttribute('animation__spin', `property: rotation; to: 0 360 0; dur: 4000; easing: linear; loop: true`);
+
+    // Glow
+    const glow = document.createElement('a-light');
+    glow.setAttribute('type', 'point');
+    glow.setAttribute('color', '#ff2020');
+    glow.setAttribute('intensity', '1.0');
+    glow.setAttribute('distance', '5');
+
+    // Warning ring
+    const warn = document.createElement('a-torus');
+    warn.setAttribute('radius', '1.0');
+    warn.setAttribute('radius-tubular', '0.04');
+    warn.setAttribute('color', '#ef4444');
+    warn.setAttribute('opacity', '0.3');
+    warn.setAttribute('rotation', '90 0 0');
+    warn.setAttribute('animation', `property: scale; from: 1 1 1; to: 1.4 1.4 1.4; dur: 800; dir: alternate; easing: easeInOutSine; loop: true`);
+
+    obs.appendChild(box);
+    obs.appendChild(glow);
+    obs.appendChild(warn);
+
+    // Patrol movement
+    if (isPatrol) {
+      const tx = randRange(-24, 24);
+      const tz = randRange(-24, 24);
+      const dur = Math.round(randRange(3000, 6000));
+      obs.setAttribute('animation__patrol',
+        `property: position; from: ${x} 1.2 ${z}; to: ${tx} 1.2 ${tz}; dur: ${dur}; dir: alternate; easing: easeInOutSine; loop: true`);
+    }
+
+    container.appendChild(obs);
+    obstacleList.push(obs);
+  }
+}
+
+/* ───────────────────────────────────────────────
+   SPAWN POWER-UPS
+─────────────────────────────────────────────── */
+function spawnPowerups() {
+  const container = document.getElementById('powerups');
+  container.innerHTML = '';
+
+  const types = ['shield','speed','time','hp'];
+  const pColors = { shield:'#06b6d4', speed:'#facc15', time:'#34d399', hp:'#f87171' };
+  const pIcons  = { shield:'🛡️', speed:'⚡', time:'⏱️', hp:'❤️' };
+
+  for (let i = 0; i < POWERUP_COUNT; i++) {
+    const type = types[i % types.length];
+    const color = pColors[type];
+    const x = randRange(-22, 22);
+    const z = randRange(-22, 22);
+
+    const pu = document.createElement('a-entity');
+    pu.setAttribute('id', `pu-${i}`);
+    pu.setAttribute('position', `${x} 1.0 ${z}`);
+    pu.dataset.collected = 'false';
+    pu.dataset.type = type;
+
+    const star = document.createElement('a-dodecahedron');
+    star.setAttribute('radius', '0.28');
+    star.setAttribute('color', color);
+    star.setAttribute('roughness', '0.0');
+    star.setAttribute('metalness', '1.0');
+    star.setAttribute('animation', `property: rotation; to: 360 360 0; dur: 2500; easing: linear; loop: true`);
+    star.setAttribute('animation__bob', `property: position; from: 0 0 0; to: 0 0.3 0; dur: 900; dir: alternate; easing: easeInOutSine; loop: true`);
+
+    const glow = document.createElement('a-light');
+    glow.setAttribute('type', 'point');
+    glow.setAttribute('color', color);
+    glow.setAttribute('intensity', '2');
+    glow.setAttribute('distance', '4');
+
+    // Label
+    const label = document.createElement('a-text');
+    label.setAttribute('value', pIcons[type]);
+    label.setAttribute('align', 'center');
+    label.setAttribute('position', '0 0.6 0');
+    label.setAttribute('width', '2');
+
+    pu.appendChild(star);
+    pu.appendChild(glow);
+    pu.appendChild(label);
+    container.appendChild(pu);
+    powerupList.push(pu);
+  }
+}
+
+/* ───────────────────────────────────────────────
+   SPAWN DEKORASI
+─────────────────────────────────────────────── */
+function spawnDecorations() {
+  const container = document.getElementById('decorations');
+  container.innerHTML = '';
+
+  // 4 menara di sudut
+  const corners = [[-26,0,-26],[26,0,-26],[-26,0,26],[26,0,26]];
+  corners.forEach(([x,y,z], idx) => {
+    const colors = ['#4c1d95','#1e40af','#831843','#065f46'];
+    const col = colors[idx];
+
+    const pillar = document.createElement('a-cylinder');
+    pillar.setAttribute('position', `${x} 4 ${z}`);
+    pillar.setAttribute('radius', '0.5');
+    pillar.setAttribute('height', '8');
+    pillar.setAttribute('color', col);
+    pillar.setAttribute('roughness', '0.1');
+    pillar.setAttribute('metalness', '0.9');
+    container.appendChild(pillar);
+
+    const cone = document.createElement('a-cone');
+    cone.setAttribute('position', `${x} 9 ${z}`);
+    cone.setAttribute('radius-bottom', '0.7');
+    cone.setAttribute('height', '2.5');
+    cone.setAttribute('color', '#7c3aed');
+    cone.setAttribute('roughness', '0.05');
+    cone.setAttribute('metalness', '1.0');
+    cone.setAttribute('animation', `property: rotation; to: 0 360 0; dur: 8000; easing: linear; loop: true`);
+    container.appendChild(cone);
+
+    // Light atop pillar
+    const topLight = document.createElement('a-light');
+    topLight.setAttribute('type', 'point');
+    topLight.setAttribute('position', `${x} 10 ${z}`);
+    topLight.setAttribute('color', col);
+    topLight.setAttribute('intensity', '1.5');
+    topLight.setAttribute('distance', '20');
+    container.appendChild(topLight);
+  });
+
+  // Kristal cluster acak
+  for (let i = 0; i < 16; i++) {
+    const cx = randRange(-27, 27);
+    const cz = randRange(-27, 27);
+    const ch = randRange(0.5, 2.5);
+    const cr = randRange(0.15, 0.4);
+    const crystalColors = ['#6d28d9','#1d4ed8','#be185d','#0f766e'];
+    const ccol = crystalColors[i % crystalColors.length];
+
+    const crystal = document.createElement('a-cone');
+    crystal.setAttribute('position', `${cx} ${ch/2} ${cz}`);
+    crystal.setAttribute('radius-bottom', cr.toFixed(2));
+    crystal.setAttribute('radius-top', '0.02');
+    crystal.setAttribute('height', ch.toFixed(2));
+    crystal.setAttribute('color', ccol);
+    crystal.setAttribute('roughness', '0.05');
+    crystal.setAttribute('metalness', '0.9');
+    crystal.setAttribute('opacity', '0.85');
+    crystal.setAttribute('rotation', `${randRange(-15,15)} ${randRange(0,360)} ${randRange(-15,15)}`);
+    container.appendChild(crystal);
+  }
+
+  // Bebatuan kecil
+  for (let i = 0; i < 18; i++) {
+    const rock = document.createElement('a-sphere');
+    const rx = randRange(-27, 27);
+    const rz = randRange(-27, 27);
+    const rs = randRange(0.2, 0.9);
+    rock.setAttribute('position', `${rx} ${rs*0.5} ${rz}`);
+    rock.setAttribute('radius', rs.toFixed(2));
+    rock.setAttribute('color', '#1e1b4b');
+    rock.setAttribute('roughness', '0.95');
+    rock.setAttribute('metalness', '0.1');
+    container.appendChild(rock);
+  }
+
+  // Portal center
+  const portalRing = document.createElement('a-torus');
+  portalRing.setAttribute('position', '0 2.5 -15');
+  portalRing.setAttribute('radius', '2');
+  portalRing.setAttribute('radius-tubular', '0.12');
+  portalRing.setAttribute('color', '#a78bfa');
+  portalRing.setAttribute('roughness', '0.0');
+  portalRing.setAttribute('metalness', '1.0');
+  portalRing.setAttribute('animation', `property: rotation; from: 0 0 0; to: 0 360 0; dur: 6000; easing: linear; loop: true`);
+  container.appendChild(portalRing);
+
+  const portalLight = document.createElement('a-light');
+  portalLight.setAttribute('type', 'point');
+  portalLight.setAttribute('position', '0 2.5 -15');
+  portalLight.setAttribute('color', '#a78bfa');
+  portalLight.setAttribute('intensity', '2');
+  portalLight.setAttribute('distance', '15');
+  container.appendChild(portalLight);
+}
+
+/* ───────────────────────────────────────────────
+   TIMER
+─────────────────────────────────────────────── */
+function startTimer() {
+  timerInterval = setInterval(() => {
+    if (!gameRunning) return;
+    timeLeft--;
+    const el = document.getElementById('timerDisplay');
+    el.textContent = timeLeft;
+    if (timeLeft <= 10) el.classList.add('danger');
+    else el.classList.remove('danger');
+    if (timeLeft <= 0) endGame(false);
+  }, 1000);
+}
+
+/* ───────────────────────────────────────────────
+   COLLISION LOOP
+─────────────────────────────────────────────── */
+function startCollisionLoop() {
+  setInterval(() => {
+    if (!gameRunning) return;
+    const cam = document.getElementById('camera');
+    const camPos = cam.object3D.getWorldPosition(new THREE.Vector3());
+
+    // Gems
+    gemList.forEach(gem => {
+      if (gem.dataset.collected === 'true') return;
+      const gPos = gem.object3D.getWorldPosition(new THREE.Vector3());
+      if (camPos.distanceTo(gPos) < 1.3) collectGem(gem);
+    });
+
+    // Obstacles
+    obstacleList.forEach(obs => {
+      const oPos = obs.object3D.getWorldPosition(new THREE.Vector3());
+      if (camPos.distanceTo(oPos) < 1.6) hitObstacle(obs);
+    });
+
+    // Power-ups
+    powerupList.forEach(pu => {
+      if (pu.dataset.collected === 'true') return;
+      const pPos = pu.object3D.getWorldPosition(new THREE.Vector3());
+      if (camPos.distanceTo(pPos) < 1.4) collectPowerup(pu);
+    });
+
+  }, 100);
+}
+
+/* ───────────────────────────────────────────────
+   HIT OBSTACLE
+─────────────────────────────────────────────── */
+let lastHitTime = 0;
+function hitObstacle(obs) {
+  if (shieldActive) return;
+  const now = Date.now();
+  if (now - lastHitTime < 1600) return;
+  lastHitTime = now;
+
+  sfxHit();
+  hp--;
+  obstacleHits++;
+  combo = 0;
+  document.getElementById('comboDisplay').classList.remove('show');
+
+  const hearts = ['♥♥♥','♥♥','♥','💀'];
+  document.getElementById('hpDisplay').textContent = hearts[Math.max(0, 3 - hp)];
+
+  // Flash red
+  const flash = document.createElement('a-plane');
+  flash.setAttribute('position', '0 0 -0.4');
+  flash.setAttribute('width', '3');
+  flash.setAttribute('height', '3');
+  flash.setAttribute('color', '#ef4444');
+  flash.setAttribute('opacity', '0.55');
+  flash.setAttribute('material', 'shader: flat; depthTest: false');
+  flash.setAttribute('animation', 'property: opacity; to: 0; dur: 600');
+  document.getElementById('camera').appendChild(flash);
+  setTimeout(() => flash.parentNode && flash.parentNode.removeChild(flash), 700);
+
+  showMessage('💥 KENA! -1 HP');
+  if (hp <= 0) endGame(false);
+}
+
+/* ───────────────────────────────────────────────
+   COLLECT GEM
+─────────────────────────────────────────────── */
+function collectGem(gem) {
+  gem.dataset.collected = 'true';
+  score++;
+  combo++;
+  if (combo > maxCombo) maxCombo = combo;
+
+  sfxCollect(combo);
+
+  // Burst effect
+  const pos = gem.getAttribute('position');
+  const color = gem.querySelector('[color]')?.getAttribute('color') || '#facc15';
+  for (let p = 0; p < 6; p++) {
+    const particle = document.createElement('a-sphere');
+    particle.setAttribute('position', `${pos.x + randRange(-0.3,0.3)} ${pos.y + randRange(0,0.5)} ${pos.z + randRange(-0.3,0.3)}`);
+    particle.setAttribute('radius', '0.1');
+    particle.setAttribute('color', color);
+    particle.setAttribute('opacity', '0.9');
+    particle.setAttribute('material', 'shader: flat');
+    particle.setAttribute('animation', `property: position; to: ${pos.x+randRange(-1.5,1.5)} ${pos.y+2} ${pos.z+randRange(-1.5,1.5)}; dur: 500; easing: easeOutQuad`);
+    particle.setAttribute('animation__fade', 'property: opacity; to: 0; dur: 500');
+    document.querySelector('a-scene').appendChild(particle);
+    setTimeout(() => particle.parentNode && particle.parentNode.removeChild(particle), 550);
+  }
+
+  gem.setAttribute('visible', false);
+  updateHUD();
+
+  // Combo messages
+  if (combo >= 5) {
+    sfxCombo();
+    showCombo(`🔥 COMBO x${combo}!`);
+    showMessage(`💎 GEM! COMBO x${combo}! +${combo}`);
+    score += combo - 1; // bonus score per combo
+    updateHUD();
+  } else if (combo >= 3) {
+    showCombo(`⚡ x${combo} COMBO!`);
+    showMessage(`💎 +1 Gem! (${score}/${totalGems})`);
+  } else {
+    showMessage(`💎 +1 Gem! (${score}/${totalGems})`);
+  }
+
+  if (score >= totalGems) endGame(true);
+}
+
+/* ───────────────────────────────────────────────
+   COMBO DISPLAY
+─────────────────────────────────────────────── */
+function showCombo(text) {
+  const el = document.getElementById('comboDisplay');
+  el.textContent = text;
+  el.classList.add('show');
+  if (comboTimeout) clearTimeout(comboTimeout);
+  comboTimeout = setTimeout(() => {
+    el.classList.remove('show');
+    combo = 0;
+  }, 2000);
+}
+
+/* ───────────────────────────────────────────────
+   COLLECT POWER-UP
+─────────────────────────────────────────────── */
+function collectPowerup(pu) {
+  pu.dataset.collected = 'true';
+  pu.setAttribute('visible', false);
+  sfxPowerup();
+
+  const type = pu.dataset.type;
+  const puEl = document.getElementById('powerupDisplay');
+  if (powerupTimeout) clearTimeout(powerupTimeout);
+
+  if (type === 'shield') {
+    shieldActive = true;
+    puEl.textContent = '🛡️ SHIELD AKTIF!';
+    puEl.style.display = 'block';
+    powerupTimeout = setTimeout(() => { shieldActive = false; puEl.style.display='none'; }, 8000);
+    showMessage('🛡️ SHIELD AKTIF! 8 Detik');
+  } else if (type === 'speed') {
+    speedActive = true;
+    document.getElementById('camera').setAttribute('wasd-controls', 'acceleration: 55; fly: false');
+    puEl.textContent = '⚡ SPEED BOOST!';
+    puEl.style.display = 'block';
+    powerupTimeout = setTimeout(() => {
+      speedActive = false;
+      document.getElementById('camera').setAttribute('wasd-controls', 'acceleration: 28; fly: false');
+      puEl.style.display = 'none';
+    }, 6000);
+    showMessage('⚡ SPEED BOOST! 6 Detik');
+  } else if (type === 'time') {
+    timeLeft = Math.min(timeLeft + 15, 99);
+    showMessage('⏱️ +15 Detik!');
+  } else if (type === 'hp') {
+    hp = Math.min(hp + 1, 3);
+    const hearts = ['♥♥♥','♥♥','♥'];
+    document.getElementById('hpDisplay').textContent = hearts[Math.max(0, 3-hp)];
+    showMessage('❤️ +1 HP!');
+  }
+}
+
+/* ───────────────────────────────────────────────
+   HUD
+─────────────────────────────────────────────── */
+function updateHUD() {
+  document.getElementById('scoreDisplay').textContent = score;
+  document.getElementById('totalDisplay').textContent = totalGems;
+}
+
+/* ───────────────────────────────────────────────
+   MESSAGE
+─────────────────────────────────────────────── */
+let msgTimeout = null;
+function showMessage(text) {
+  const el = document.getElementById('message');
+  el.textContent = text;
+  el.style.display = 'block';
+  el.classList.add('show');
+  if (msgTimeout) clearTimeout(msgTimeout);
+  msgTimeout = setTimeout(() => {
+    el.style.display = 'none';
+    el.classList.remove('show');
+  }, 1400);
+}
+
+/* ───────────────────────────────────────────────
+   MINIMAP
+─────────────────────────────────────────────── */
+function startMinimapLoop() {
+  setInterval(() => {
+    if (!gameRunning) return;
+    drawMinimap();
+  }, 150);
+}
+
+function drawMinimap() {
+  const canvas = document.getElementById('minimapCanvas');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  const scale = W / 60; // 60 = ukuran arena
+  const cx = W / 2, cy = H / 2;
+
+  ctx.clearRect(0, 0, W, H);
+
+  // Background
+  ctx.fillStyle = 'rgba(5,2,20,0.0)';
+  ctx.fillRect(0, 0, W, H);
+
+  // Grid lines
+  ctx.strokeStyle = 'rgba(80,50,180,0.25)';
+  ctx.lineWidth = 0.5;
+  for (let i = 0; i <= 60; i += 4) {
+    const p = i * scale;
+    ctx.beginPath(); ctx.moveTo(p,0); ctx.lineTo(p,H); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0,p); ctx.lineTo(W,p); ctx.stroke();
+  }
+
+  // Obstacles
+  obstacleList.forEach(obs => {
+    const p = obs.object3D.getWorldPosition(new THREE.Vector3());
+    const mx = cx + p.x * scale;
+    const my = cy + p.z * scale;
+    ctx.fillStyle = '#ef4444';
+    ctx.fillRect(mx-3, my-3, 6, 6);
+  });
+
+  // Powerups
+  powerupList.forEach(pu => {
+    if (pu.dataset.collected === 'true') return;
+    const p = pu.object3D.getWorldPosition(new THREE.Vector3());
+    const mx = cx + p.x * scale;
+    const my = cy + p.z * scale;
+    ctx.fillStyle = '#34d399';
+    ctx.beginPath(); ctx.arc(mx, my, 3.5, 0, Math.PI*2); ctx.fill();
+  });
+
+  // Gems
+  gemList.forEach(gem => {
+    if (gem.dataset.collected === 'true') return;
+    const p = gem.object3D.getWorldPosition(new THREE.Vector3());
+    const mx = cx + p.x * scale;
+    const my = cy + p.z * scale;
+    ctx.fillStyle = '#facc15';
+    ctx.beginPath(); ctx.arc(mx, my, 2.5, 0, Math.PI*2); ctx.fill();
+  });
+
+  // Player
+  const cam = document.getElementById('camera');
+  const cp = cam.object3D.getWorldPosition(new THREE.Vector3());
+  const pmx = cx + cp.x * scale;
+  const pmy = cy + cp.z * scale;
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath(); ctx.arc(pmx, pmy, 4, 0, Math.PI*2); ctx.fill();
+  ctx.strokeStyle = '#a78bfa';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.arc(pmx, pmy, 5.5, 0, Math.PI*2); ctx.stroke();
+}
+
+/* ───────────────────────────────────────────────
+   END GAME
+─────────────────────────────────────────────── */
+function endGame(won) {
+  gameRunning = false;
+  clearInterval(timerInterval);
+
+  won ? sfxWin() : sfxLose();
+
+  const overlay = document.getElementById('overlay');
+  const starsHTML = `<div class="stars" id="starsContainer2"></div>`;
+
+  if (won) {
+    overlay.innerHTML = `
+      ${starsHTML}
+      <div class="overlay-title">🏆 MENANG!</div>
+      <div class="overlay-sub">CRYSTAL DIMENSION CLEARED</div>
+      <div class="divider"></div>
+      <div class="stat-row">
+        <div class="stat-box"><div class="sval">${totalGems}</div><div class="slabel">💎 GEM</div></div>
+        <div class="stat-box"><div class="sval">${timeLeft}s</div><div class="slabel">⏱ SISA</div></div>
+        <div class="stat-box"><div class="sval">${maxCombo}x</div><div class="slabel">🔥 COMBO</div></div>
+        <div class="stat-box"><div class="sval">${obstacleHits}</div><div class="slabel">💥 HIT</div></div>
+      </div>
+      <button class="btn-start" onclick="location.reload()">🔄 MAIN LAGI</button>`;
+  } else {
+    overlay.innerHTML = `
+      ${starsHTML}
+      <div class="overlay-title">💀 GAME OVER</div>
+      <div class="overlay-sub">${hp <= 0 ? 'HP HABIS' : 'WAKTU HABIS'}</div>
+      <div class="divider"></div>
+      <div class="stat-row">
+        <div class="stat-box"><div class="sval">${score}/${totalGems}</div><div class="slabel">💎 GEM</div></div>
+        <div class="stat-box"><div class="sval">${maxCombo}x</div><div class="slabel">🔥 MAX COMBO</div></div>
+        <div class="stat-box"><div class="sval">${obstacleHits}</div><div class="slabel">💥 KENA</div></div>
+      </div>
+      <button class="btn-start" onclick="location.reload()">🔄 COBA LAGI</button>`;
+  }
+
+  overlay.style.display = 'flex';
+
+  // Rebuild stars for end screen
+  const sc2 = document.getElementById('starsContainer2');
+  if (sc2) {
+    for (let i = 0; i < 80; i++) {
+      const s = document.createElement('span');
+      const size = Math.random() * 2.5 + 0.5;
+      s.style.cssText = `width:${size}px;height:${size}px;top:${Math.random()*100}%;left:${Math.random()*100}%;--d:${(Math.random()*3+1).toFixed(1)}s;--o:${(Math.random()*0.7+0.3).toFixed(2)};animation-delay:${(Math.random()*3).toFixed(1)}s;`;
+      sc2.appendChild(s);
+    }
+  }
+}
+
+/* ───────────────────────────────────────────────
+   UTILS
+─────────────────────────────────────────────── */
+function randRange(min, max) {
+  return Math.random() * (max - min) + min;
+}
+</script>
+</body>
+</html>
